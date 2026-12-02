@@ -1,0 +1,10 @@
+# Compiled output
+out/
+build/
+*.class
+
+# Local data store (regenerated on demand)
+data/
+
+# Temp files from the build scripts
+sources.txt

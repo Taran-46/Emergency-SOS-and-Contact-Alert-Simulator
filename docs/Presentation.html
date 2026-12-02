@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Emergency SOS &amp; Contact Alert Simulator — Presentation</title>
+<style>
+  :root{
+    --ink:#0f172a;
+    --ink-2:#334155;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --line-2:#cbd5e1;
+    --red:#dc2626;
+    --red-dark:#991b1b;
+    --red-soft:#fef2f2;
+    --amber:#d97706;
+    --green:#059669;
+    --blue:#2563eb;
+    --violet:#7c3aed;
+    --bg:#ffffff;
+    --mono:"Cascadia Mono","Consolas","SF Mono",monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  body{
+    font-family:var(--sans);
+    background:#eef2f6;
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- slide frame ---------- */
+  .slide{
+    position:relative;
+    width:1280px;
+    height:720px;
+    margin:24px auto;
+    background:var(--bg);
+    overflow:hidden;
+    box-shadow:0 10px 40px rgba(15,23,42,.16);
+    padding:64px 72px 56px;
+    display:flex;
+    flex-direction:column;
+    page-break-after:always;
+    break-after:page;
+  }
+  .slide:last-child{page-break-after:auto;break-after:auto;}
+
+  /* top meta bar */
+  .meta{
+    position:absolute;top:0;left:0;right:0;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:22px 72px 0;
+    font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);font-weight:600;
+  }
+  .meta .tag{display:flex;align-items:center;gap:9px;}
+  .meta .dot{width:7px;height:7px;border-radius:50%;background:var(--red);}
+  .pagenum{
+    position:absolute;bottom:22px;right:72px;
+    font-size:12px;color:var(--muted);font-weight:600;
+    font-variant-numeric:tabular-nums;
+  }
+  .rule{
+    position:absolute;bottom:0;left:0;right:0;height:5px;
+    background:linear-gradient(90deg,var(--red) 0%,var(--red) 30%,#f1f5f9 30%,#f1f5f9 100%);
+  }
+
+  h1{font-size:60px;line-height:1.06;letter-spacing:-.03em;font-weight:800;}
+  h2{
+    font-size:38px;line-height:1.14;letter-spacing:-.022em;font-weight:750;
+    margin-bottom:6px;
+  }
+  h2 .sub{display:block;font-size:15px;font-weight:600;color:var(--muted);
+    letter-spacing:.02em;margin-top:12px;text-transform:none;}
+  h3{font-size:16px;font-weight:700;letter-spacing:-.01em;margin-bottom:7px;}
+  p{font-size:16px;color:var(--ink-2);line-height:1.62;}
+  .lead{font-size:19px;color:var(--ink-2);line-height:1.6;max-width:74ch;}
+  .small{font-size:13.5px;line-height:1.55;color:var(--muted);}
+  strong{color:var(--ink);font-weight:700;}
+  em{font-style:normal;color:var(--red);font-weight:600;}
+
+  .body{margin-top:34px;flex:1;min-height:0;}
+
+  /* ---------- title slide ---------- */
+  .title-slide{
+    background:radial-gradient(120% 100% at 100% 0%,#1e293b 0%,#0f172a 55%,#020617 100%);
+    color:#fff;padding:0;display:block;
+  }
+  .title-slide .meta{color:#94a3b8;}
+  .title-slide .meta .dot{background:#f87171;}
+  .title-wrap{
+    position:absolute;inset:0;padding:92px 80px 72px;
+    display:flex;flex-direction:column;justify-content:center;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:10px;
+    font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:#fca5a5;font-weight:700;margin-bottom:26px;
+  }
+  .eyebrow::before{content:"";width:34px;height:2px;background:var(--red);}
+  .title-slide h1{font-size:66px;color:#fff;max-width:20ch;}
+  .title-slide h1 span{color:#f87171;}
+  .title-slide .tagline{
+    margin-top:24px;font-size:19px;color:#cbd5e1;max-width:62ch;line-height:1.55;
+  }
+  .credits{
+    margin-top:44px;display:flex;gap:44px;flex-wrap:wrap;
+    border-top:1px solid rgba(255,255,255,.14);padding-top:26px;
+  }
+  .credit-group .lbl{
+    font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:#64748b;font-weight:700;margin-bottom:8px;
+  }
+  .credit-group .val{font-size:14.5px;color:#e2e8f0;font-weight:600;line-height:1.5;}
+  .team{display:flex;gap:28px;flex-wrap:wrap;}
+  .team .person{font-size:13.5px;color:#e2e8f0;line-height:1.6;}
+  .team .person b{display:block;font-weight:650;color:#fff;font-size:14px;}
+  .team .person span{color:#94a3b8;font-family:var(--mono);font-size:12px;}
+
+  /* ---------- cards & grids ---------- */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .grid-2-wide{display:grid;grid-template-columns:1.25fr 1fr;gap:26px;}
+
+  .card{
+    border:1px solid var(--line);border-radius:12px;padding:20px 20px 18px;
+    background:#fff;position:relative;
+  }
+  .card .n{
+    width:26px;height:26px;border-radius:7px;background:var(--red-soft);color:var(--red);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;font-weight:800;margin-bottom:12px;
+  }
+  .card h3{font-size:14.5px;margin-bottom:5px;}
+  .card .small{font-size:12.5px;line-height:1.5;}
+
+  /* ---------- severity table ---------- */
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{
+    text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;padding:0 12px 10px;border-bottom:2px solid var(--line-2);
+  }
+  td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
+  .pill{
+    display:inline-block;padding:2.5px 9px;border-radius:20px;
+    font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  }
+  .p-crit{background:#fee2e2;color:#991b1b;}
+  .p-high{background:#ede9fe;color:#5b21b6;}
+  .p-med{background:#fef3c7;color:#92400e;}
+  .p-low{background:#e0f2fe;color:#075985;}
+  .chip{
+    display:inline-block;padding:2px 8px;border-radius:5px;background:#f1f5f9;
+    color:var(--ink-2);font-family:var(--mono);font-size:11.5px;font-weight:600;
+    border:1px solid var(--line);
+  }
+  .chip.on{background:#dcfce7;color:#166534;border-color:#bbf7d0;}
+
+  /* ---------- code ---------- */
+  pre{
+    background:#0f172a;color:#e2e8f0;border-radius:10px;padding:18px 20px;
+    font-family:var(--mono);font-size:12.5px;line-height:1.68;overflow:hidden;
+    border:1px solid #1e293b;
+  }
+  pre .c{color:#64748b;font-style:italic;}
+  pre .k{color:#f472b6;}
+  pre .t{color:#7dd3fc;}
+  pre .s{color:#a7f3d0;}
+  pre .n{color:#fbbf24;}
+  code{
+    font-family:var(--mono);font-size:.9em;background:#f1f5f9;
+    padding:1.5px 5px;border-radius:4px;color:var(--red-dark);font-weight:600;
+  }
+
+  /* ---------- architecture ---------- */
+  .arch{display:flex;flex-direction:column;gap:11px;margin-top:6px;}
+  .layer{
+    display:grid;grid-template-columns:150px 1fr;gap:0;
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;
+  }
+  .layer .name{
+    padding:14px 16px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    font-weight:800;color:#fff;display:flex;align-items:center;
+  }
+  .layer .items{padding:13px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .L-ui .name{background:#2563eb;}
+  .L-svc .name{background:#7c3aed;}
+  .L-notify .name{background:#dc2626;}
+  .L-store .name{background:#475569;}
+  .L-model .name{background:#059669;}
+  .arrow{text-align:center;color:var(--line-2);font-size:15px;line-height:1;margin:-4px 0;}
+
+  /* ---------- hierarchy ---------- */
+  .hier{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:4px;}
+  .box{
+    border:2px solid var(--line-2);border-radius:10px;padding:11px 22px;
+    font-family:var(--mono);font-size:13.5px;font-weight:700;background:#fff;
+    text-align:center;line-height:1.35;
+  }
+  .box small{display:block;font-family:var(--sans);font-size:10.5px;font-weight:600;
+    color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px;}
+  .box.iface{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;}
+  .box.abs{border-color:#7c3aed;background:#f5f3ff;color:#6d28d9;}
+  .box.con{border-color:#059669;background:#ecfdf5;color:#047857;font-size:12.5px;padding:9px 18px;}
+  .conn{width:2px;height:16px;background:var(--line-2);}
+  .row3{display:flex;gap:22px;align-items:flex-start;}
+  .row3 .col{display:flex;flex-direction:column;align-items:center;}
+  .branches{position:relative;height:18px;width:300px;}
+  .branches::before{content:"";position:absolute;top:0;left:50%;width:2px;height:9px;background:var(--line-2);}
+  .branches::after{content:"";position:absolute;top:9px;left:14%;right:14%;height:2px;background:var(--line-2);}
+
+  /* ---------- stats strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px;}
+  .stat{
+    border:1px solid var(--line);border-radius:11px;padding:16px 18px;background:#fff;
+  }
+  .stat .v{font-size:31px;font-weight:800;letter-spacing:-.03em;line-height:1;
+    font-variant-numeric:tabular-nums;}
+  .stat .k{font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;margin-top:7px;}
+  .stat.good .v{color:var(--green);}
+  .stat.bad .v{color:var(--red);}
+  .stat.info .v{color:var(--blue);}
+
+  /* ---------- console sample ---------- */
+  .console{
+    background:#0b1220;border-radius:10px;padding:16px 18px;border:1px solid #1e293b;
+    font-family:var(--mono);font-size:11.5px;line-height:1.62;color:#cbd5e1;
+    white-space:pre;overflow:hidden;
+  }
+  .console .hdr{color:#f87171;font-weight:700;}
+  .console .ok{color:#6ee7b7;}
+  .console .fail{color:#fca5a5;}
+  .console .dim{color:#64748b;}
+
+  /* ---------- bullet list ---------- */
+  ul.clean{list-style:none;display:flex;flex-direction:column;gap:11px;}
+  ul.clean li{
+    display:grid;grid-template-columns:20px 1fr;gap:10px;
+    font-size:14.5px;color:var(--ink-2);line-height:1.55;
+  }
+  ul.clean li::before{
+    content:"";width:7px;height:7px;border-radius:50%;background:var(--red);
+    margin-top:7px;
+  }
+  ul.clean li b{color:var(--ink);font-weight:650;}
+
+  /* ---------- flow ---------- */
+  .flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .step{
+    border:1px solid var(--line);border-radius:8px;padding:9px 14px;background:#fff;
+    font-size:12.5px;font-weight:650;color:var(--ink-2);
+  }
+  .step.hot{border-color:var(--red);background:var(--red-soft);color:var(--red-dark);}
+  .farrow{color:var(--line-2);font-size:14px;font-weight:700;}
+
+  /* ---------- footer note ---------- */
+  .note{
+    margin-top:auto;padding-top:14px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);line-height:1.5;
+  }
+  .note b{color:var(--ink-2);}
+
+  .screen-only{
+    max-width:1280px;margin:20px auto 0;padding:16px 20px;background:#fff;
+    border-left:4px solid var(--blue);border-radius:8px;font-size:14px;color:var(--ink-2);
+  }
+  .screen-only b{color:var(--ink);}
+  .screen-only code{font-size:13px;}
+
+  @page{size:1280px 720px;margin:0;}
+  @media print{
+    body{background:#fff;}
+    .slide{margin:0;box-shadow:none;page-break-after:always;break-after:page;}
+    .screen-only{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="screen-only">
+  <b>To make the PDF:</b> press <code>Ctrl+P</code> &rarr; Destination <b>Save as PDF</b> &rarr;
+  Layout <b>Landscape</b>, Margins <b>None</b>, and tick <b>Background graphics</b>. Then save.
+  That produces 13 pages, one slide each.
+</div>
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide title-slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Programming in Java (25CSE0202)</span>
+    <span>Project Presentation</span>
+  </div>
+  <div class="title-wrap">
+    <div class="eyebrow">Console-Based Java Application</div>
+    <h1>Emergency SOS &amp;<br><span>Contact Alert</span><br>Simulator</h1>
+    <p class="tagline">
+      A severity-driven emergency notification system: register contacts, raise SOS
+      alerts, simulate multi-channel delivery, and always triage the most critical
+      alert first.
+    </p>
+    <div class="credits">
+      <div class="credit-group">
+        <div class="lbl">Submitted by</div>
+        <div class="team">
+          <div class="person"><b>Pragam</b><span>2510993151</span></div>
+          <div class="person"><b>Vardaan Jindal</b><span>2510993216</span></div>
+          <div class="person"><b>Taranpreet Kaur</b><span>2510993252</span></div>
+          <div class="person"><b>Kiratpreet Kaur</b><span>2510993664</span></div>
+        </div>
+      </div>
+      <div class="credit-group">
+        <div class="lbl">Institution</div>
+        <div class="val">[Institution Name]<br>Department of Computer Science &amp; Engineering</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 2. PROBLEM ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Motivation</span>
+    <span>The Problem</span>
+  </div>
+  <h2>The problem with raising an alarm by hand
+    <span class="sub">Under stress, people do not call five contacts in a sensible order — if they manage to call anyone at all.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-3">
+      <div class="card">
+        <div class="n">1</div>
+        <h3>Fumbled in a crisis</h3>
+        <p class="small">A person in distress cannot reliably unlock a phone, find contacts, and place several calls while injured or panicking.</p>
+      </div>
+      <div class="card">
+        <div class="n">2</div>
+        <h3>No sense of urgency</h3>
+        <p class="small">A sprained ankle and a cardiac arrest get treated identically if the tool has no concept of severity or response time.</p>
+      </div>
+      <div class="card">
+        <div class="n">3</div>
+        <h3>No record afterwards</h3>
+        <p class="small">Once the moment passes there is no evidence of who was contacted, when, on which channel, and who responded.</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:26px;">
+      <div>
+        <h3 style="color:var(--red);">What goes wrong, concretely</h3>
+        <ul class="clean" style="margin-top:12px;">
+          <li><b>Contact order is arbitrary.</b> The neighbour gets called before the doctor.</li>
+          <li><b>One channel only.</b> If the call is not answered, nothing else is tried.</li>
+          <li><b>Critical alerts get buried.</b> A minor alert raised later hides a life-threatening one.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="color:var(--green);">What this project does instead</h3>
+        <ul class="clean" style="margin-top:12px;">
+          <li><b>Priority-ordered notification.</b> Family and services are contacted first.</li>
+          <li><b>Multi-channel escalation.</b> Call, then SMS, then email, per severity.</li>
+          <li><b>A real triage queue.</b> The most urgent alert is always at the head.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">02</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 3. OBJECTIVES ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Scope</span>
+    <span>Objectives</span>
+  </div>
+  <h2>Six required capabilities
+    <span class="sub">Every requirement from the project brief, implemented and demonstrable in the console.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-3" style="gap:16px;">
+      <div class="card">
+        <div class="n">1</div>
+        <h3>Register emergency contacts</h3>
+        <p class="small">Name, phone, email, relationship and a priority from 1 to 5. Add, edit, remove, pause and search.</p>
+      </div>
+      <div class="card">
+        <div class="n">2</div>
+        <h3>Create an SOS alert</h3>
+        <p class="small">Capture severity, location and a free-text description in a single guided flow.</p>
+      </div>
+      <div class="card">
+        <div class="n">3</div>
+        <h3>Assign severity levels</h3>
+        <p class="small">Four levels — Low, Medium, High, Critical — each with its own response window and channel policy.</p>
+      </div>
+      <div class="card">
+        <div class="n">4</div>
+        <h3>Notify through simulation</h3>
+        <p class="small">Per-channel delivery attempts with realistic failures, so retries and partial delivery are visible.</p>
+      </div>
+      <div class="card">
+        <div class="n">5</div>
+        <h3>Maintain alert history</h3>
+        <p class="small">Every alert and attempt persisted to disk and reloaded on start, filterable by status and severity.</p>
+      </div>
+      <div class="card">
+        <div class="n">6</div>
+        <h3>Prioritize critical alerts</h3>
+        <p class="small">A triage queue that always surfaces the most urgent, least-handled alert first.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <b>Deliberately out of scope:</b> real telephony, a graphical interface, and multi-user
+      access. The project is a single-user console simulator, which keeps the focus on
+      data structures, exception design and concurrency.
+    </div>
+  </div>
+  <div class="pagenum">03</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 4. ARCHITECTURE ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Design</span>
+    <span>System Architecture</span>
+  </div>
+  <h2>Five layers, one direction of dependency
+    <span class="sub">The UI never touches files; the storage layer never knows what an alert means.</span>
+  </h2>
+  <div class="body">
+    <div class="arch">
+      <div class="layer L-ui">
+        <div class="name">UI</div>
+        <div class="items">
+          <span class="chip">Menu</span><span class="chip">Renderer</span>
+          <span class="chip">Console</span><span class="chip">Table</span><span class="chip">Style</span>
+          <span class="small" style="margin-left:auto;">menus, tables, input</span>
+        </div>
+      </div>
+      <div class="arrow">&#9660;</div>
+      <div class="layer L-svc">
+        <div class="name">Service</div>
+        <div class="items">
+          <span class="chip">ContactService</span><span class="chip">AlertService</span>
+          <span class="small" style="margin-left:auto;">business rules, triage, validation</span>
+        </div>
+      </div>
+      <div class="arrow">&#9660;</div>
+      <div class="layer L-notify">
+        <div class="name">Notify</div>
+        <div class="items">
+          <span class="chip">NotificationEngine</span><span class="chip">Notifier</span>
+          <span class="chip">DeliveryMatrix</span><span class="chip">DeliveryLog</span>
+          <span class="small" style="margin-left:auto;">delivery, concurrency</span>
+        </div>
+      </div>
+      <div class="arrow">&#9660;</div>
+      <div class="layer L-store">
+        <div class="name">Storage</div>
+        <div class="items">
+          <span class="chip">DataStore</span><span class="chip">Csv</span>
+          <span class="small" style="margin-left:auto;">atomic CSV persistence</span>
+        </div>
+      </div>
+      <div class="arrow">&#9660;</div>
+      <div class="layer L-model">
+        <div class="name">Model</div>
+        <div class="items">
+          <span class="chip">SosAlert</span><span class="chip">Contact</span>
+          <span class="chip">Severity</span><span class="chip">Notification</span><span class="chip">AlertStatus</span>
+          <span class="small" style="margin-left:auto;">domain types</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:22px;">
+      <div>
+        <h3>Why this split matters</h3>
+        <p class="small" style="margin-top:6px;">
+          Ordering is a <strong>domain rule</strong>, not a display concern. Keeping the triage
+          logic in <code>AlertService</code> means the test suite can assert it directly instead
+          of scraping console output.
+        </p>
+      </div>
+      <div>
+        <h3>Syllabus threads through every layer</h3>
+        <p class="small" style="margin-top:6px;">
+          Collections in the service layer, exceptions in the storage layer, threads in the
+          notify layer, inheritance in the model layer — no concept is bolted on.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">04</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 5. OOP ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Lectures 1–5</span>
+    <span>OOP Design</span>
+  </div>
+  <h2>One interface, one abstract base, three implementations
+    <span class="sub">Adding a fourth delivery channel means adding one class — the engine does not change.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-2-wide">
+      <div>
+        <div class="hier">
+          <div class="box iface">&laquo;interface&raquo; Notifier<small>channel() &nbsp;&middot;&nbsp; deliver()</small></div>
+          <div class="conn"></div>
+          <div class="box abs">abstract AbstractNotifier<small>final deliver() &nbsp;&middot;&nbsp; 3 abstract hooks</small></div>
+          <div class="branches"></div>
+          <div class="row3">
+            <div class="col"><div class="box con">CallNotifier<small>15% fail</small></div></div>
+            <div class="col"><div class="box con">SmsNotifier<small>8% fail</small></div></div>
+            <div class="col"><div class="box con">EmailNotifier<small>5% fail</small></div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3>The template method</h3>
+        <p class="small" style="margin-top:6px;">
+          <code>deliver()</code> is <strong>final</strong>. It fixes the sequence — decide
+          success, build a message, produce the record. Subclasses supply only what is
+          genuinely channel-specific, so the failure policy can never drift apart.
+        </p>
+        <ul class="clean" style="margin-top:16px;">
+          <li><b>Inheritance</b> — three subclasses of one base</li>
+          <li><b>Abstraction</b> — the base cannot be instantiated</li>
+          <li><b>Polymorphism</b> — the engine calls through the interface</li>
+          <li><b>Encapsulation</b> — failure rates are private to each channel</li>
+        </ul>
+        <p class="small" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
+          <strong>Viva point:</strong> the severity <code>switch</code> that used to pick a
+          channel is gone from the delivery path. Behaviour is now selected at runtime by the
+          object's actual type.
+        </p>
+      </div>
+    </div>
+
+    <pre style="margin-top:18px;font-size:11.5px;"><span class="c">// AbstractNotifier — the algorithm is fixed, the details are not</span>
+<span class="k">public final</span> <span class="t">Notification</span> deliver(<span class="t">Contact</span> contact, <span class="t">Severity</span> severity) {
+    <span class="k">boolean</span> delivered = random.nextDouble() &gt;= failureRate(severity);
+    <span class="t">String</span> detail = delivered ? successDetail(contact) : failureDetail(contact);
+    <span class="k">return new</span> <span class="t">Notification</span>(..., channel(), ..., LocalDateTime.now(), detail);
+}</pre>
+  </div>
+  <div class="pagenum">05</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 6. SEVERITY ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Domain Model</span>
+    <span>Severity Levels</span>
+  </div>
+  <h2>Severity decides channels and deadline
+    <span class="sub">One enum carries the level, the response window and the routing policy — so a new level cannot forget any of them.</span>
+  </h2>
+  <div class="body">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:130px;">Severity</th>
+          <th>Channels used</th>
+          <th class="num" style="width:150px;">Response window</th>
+          <th style="width:300px;">Intended situation</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="pill p-crit">Critical</span></td>
+          <td><span class="chip on">CALL</span> <span class="chip on">SMS</span> <span class="chip on">EMAIL</span></td>
+          <td class="num"><strong>5 min</strong></td>
+          <td class="small" style="color:var(--ink-2);">Life-threatening. Everyone at once, retry harder.</td>
+        </tr>
+        <tr>
+          <td><span class="pill p-high">High</span></td>
+          <td><span class="chip on">CALL</span> <span class="chip on">SMS</span> <span class="chip">EMAIL</span></td>
+          <td class="num"><strong>15 min</strong></td>
+          <td class="small" style="color:var(--ink-2);">Serious but stable. Call priority contacts first.</td>
+        </tr>
+        <tr>
+          <td><span class="pill p-med">Medium</span></td>
+          <td><span class="chip">CALL</span> <span class="chip on">SMS</span> <span class="chip on">EMAIL</span></td>
+          <td class="num"><strong>60 min</strong></td>
+          <td class="small" style="color:var(--ink-2);">Needs help soon. Written alerts are sufficient.</td>
+        </tr>
+        <tr>
+          <td><span class="pill p-low">Low</span></td>
+          <td><span class="chip">CALL</span> <span class="chip on">SMS</span> <span class="chip">EMAIL</span></td>
+          <td class="num"><strong>240 min</strong></td>
+          <td class="small" style="color:var(--ink-2);">Informational. A single text message.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid-2" style="margin-top:26px;">
+      <div class="card" style="background:#f8fafc;">
+        <h3>Channels adapt to the contact</h3>
+        <p class="small" style="margin-top:6px;">
+          A contact with no phone number falls back to email rather than being silently
+          skipped. One with no details at all is excluded and the timeline records the gap.
+        </p>
+      </div>
+      <div class="card" style="background:#f8fafc;">
+        <h3>Failures are deliberate</h3>
+        <p class="small" style="margin-top:6px;">
+          Calls fail 15%, SMS 8%, email 5%, halved for criticals. A simulator where every send
+          succeeds teaches nothing about why escalation exists.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">06</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 7. PRIORITYQUEUE ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Lectures 16–25</span>
+    <span>Triage Queue</span>
+  </div>
+  <h2>A dispatch queue is a heap
+    <span class="sub">Insert and extract the most urgent alert are both O(log n), instead of re-sorting the whole list after every change.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-2-wide">
+      <div>
+        <h3>Ordering rule</h3>
+        <div class="flow" style="margin-top:12px;flex-direction:column;align-items:stretch;gap:9px;">
+          <div class="step hot" style="display:flex;gap:10px;align-items:center;">
+            <b style="color:var(--red);">1</b> <span>Unacknowledged (<code>OPEN</code>) before acknowledged</span>
+          </div>
+          <div class="step" style="display:flex;gap:10px;align-items:center;">
+            <b style="color:var(--muted);">2</b> <span>Within a status, higher severity wins</span>
+          </div>
+          <div class="step" style="display:flex;gap:10px;align-items:center;">
+            <b style="color:var(--muted);">3</b> <span>Within a severity, the older alert wins</span>
+          </div>
+        </div>
+        <p class="small" style="margin-top:16px;">
+          A <code>LOW</code> alert raised after a <code>CRITICAL</code> one still sits below it.
+          Acknowledging the critical alert makes it yield to one nobody has touched.
+        </p>
+      </div>
+      <div>
+        <h3>The honest caveat</h3>
+        <p class="small" style="margin-top:6px;">
+          A <code>PriorityQueue</code> only guarantees its <strong>head</strong> is the smallest
+          element. It is not internally sorted — iteration order is unspecified.
+        </p>
+        <p class="small" style="margin-top:10px;">
+          Worse, severity is <strong>mutable</strong>. Escalating an alert already inside the heap
+          breaks the heap invariant, so <code>rebuildQueue()</code> runs after every mutation.
+          That is a deliberate trade-off: mutations are rare, reads are constant.
+        </p>
+        <div class="card" style="margin-top:14px;background:var(--red-soft);border-color:#fecaca;">
+          <p class="small" style="color:var(--red-dark);">
+            <strong>Volunteering this</strong> scores better than being asked about it.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <pre style="margin-top:16px;font-size:11.5px;"><span class="c">// AlertService — "most urgent" must compare as smallest, because the heap head is the minimum</span>
+<span class="k">private static final</span> <span class="t">Comparator</span>&lt;<span class="t">SosAlert</span>&gt; TRIAGE = <span class="k">new</span> <span class="t">Comparator</span>&lt;<span class="t">SosAlert</span>&gt;() {
+    <span class="k">public int</span> compare(<span class="t">SosAlert</span> a, <span class="t">SosAlert</span> b) {
+        <span class="k">int</span> byStatus = <span class="t">Integer</span>.compare(statusRank(a), statusRank(b));   <span class="c">// OPEN first</span>
+        <span class="k">if</span> (byStatus != <span class="n">0</span>) <span class="k">return</span> byStatus;
+        <span class="k">int</span> bySeverity = <span class="t">Integer</span>.compare(b.getSeverity().getLevel(), a.getSeverity().getLevel());
+        <span class="k">if</span> (bySeverity != <span class="n">0</span>) <span class="k">return</span> bySeverity;
+        <span class="k">return</span> a.getCreatedAt().compareTo(b.getCreatedAt());          <span class="c">// oldest first</span>
+    }
+};</pre>
+  </div>
+  <div class="pagenum">07</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 8. COLLECTIONS ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Lectures 16–25</span>
+    <span>Collections</span>
+  </div>
+  <h2>Each structure earns its place
+    <span class="sub">Chosen for the access pattern, not because it was on the syllabus.</span>
+  </h2>
+  <div class="body">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:200px;">Structure</th>
+          <th style="width:250px;">Where</th>
+          <th>Why this one</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>PriorityQueue</code></td>
+          <td class="small" style="color:var(--ink-2);">AlertService dispatch queue</td>
+          <td class="small" style="color:var(--ink-2);">The queue <em>is</em> a heap — O(log n) insert and extract-min.</td>
+        </tr>
+        <tr>
+          <td><code>HashMap</code></td>
+          <td class="small" style="color:var(--ink-2);">AlertService id index</td>
+          <td class="small" style="color:var(--ink-2);">Alert lookup in O(1) instead of an O(n) scan of history.</td>
+        </tr>
+        <tr>
+          <td><code>HashSet</code></td>
+          <td class="small" style="color:var(--ink-2);">ContactService phone index</td>
+          <td class="small" style="color:var(--ink-2);">O(1) duplicate detection on normalised digits.</td>
+        </tr>
+        <tr>
+          <td><code>TreeSet</code></td>
+          <td class="small" style="color:var(--ink-2);">ContactService sorted view</td>
+          <td class="small" style="color:var(--ink-2);">Priority order supplied by <code>Comparable</code>, no sort call.</td>
+        </tr>
+        <tr>
+          <td><code>TreeMap</code></td>
+          <td class="small" style="color:var(--ink-2);">AlertService severity tally</td>
+          <td class="small" style="color:var(--ink-2);">Ordered by a <code>Comparator</code>, so the UI never sorts.</td>
+        </tr>
+        <tr>
+          <td><code>int[][]</code></td>
+          <td class="small" style="color:var(--ink-2);">DeliveryMatrix</td>
+          <td class="small" style="color:var(--ink-2);">Fixed 4×3 grid, printed directly as a table.</td>
+        </tr>
+        <tr>
+          <td><code>ArrayList</code></td>
+          <td class="small" style="color:var(--ink-2);">history, notification lists</td>
+          <td class="small" style="color:var(--ink-2);">Append-heavy, indexed reads — the right default here.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note" style="margin-top:20px;">
+      <b>And what was rejected:</b> <code>LinkedList</code> loses to <code>ArrayList</code> for an
+      append-and-traverse timeline (node overhead, poor locality), and to
+      <code>ArrayDeque</code> as a queue. Knowing why you <em>did not</em> use something scores
+      better than forcing it in.
+    </div>
+  </div>
+  <div class="pagenum">08</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 9. EXCEPTIONS ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Lectures 10–12</span>
+    <span>Exception Design</span>
+  </div>
+  <h2>Checked or unchecked is a design decision
+    <span class="sub">The rule used here: can the caller actually recover from this?</span>
+  </h2>
+  <div class="body">
+    <div class="grid-3" style="gap:16px;">
+      <div class="card" style="border-color:#fecaca;">
+        <span class="pill p-high" style="background:#fee2e2;color:#991b1b;">Checked</span>
+        <h3 style="margin-top:10px;">InvalidContactException</h3>
+        <p class="small">Bad phone, malformed email, short name, out-of-range priority.</p>
+        <p class="small" style="margin-top:8px;color:var(--ink);"><strong>Because</strong> it is user input — the operator re-prompts.</p>
+      </div>
+      <div class="card" style="border-color:#fecaca;">
+        <span class="pill p-high" style="background:#fee2e2;color:#991b1b;">Checked</span>
+        <h3 style="margin-top:10px;">NoActiveContactsException</h3>
+        <p class="small">Raised when dispatching with nobody registered to notify.</p>
+        <p class="small" style="margin-top:8px;color:var(--ink);"><strong>Because</strong> the alert still exists — it is recorded, not crashed on.</p>
+      </div>
+      <div class="card" style="border-color:#bfdbfe;">
+        <span class="pill p-low">Unchecked</span>
+        <h3 style="margin-top:10px;">AlertNotFoundException</h3>
+        <p class="small">Lookup by an id that does not exist in the index.</p>
+        <p class="small" style="margin-top:8px;color:var(--ink);"><strong>Because</strong> it is a state error — retyping cannot fix it.</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:24px;">
+      <div>
+        <h3><code>finally</code> — guaranteed cleanup</h3>
+        <p class="small" style="margin-top:6px;">
+          <code>DataStore.write()</code> writes to a temp file then moves it into place. The
+          <code>finally</code> block deletes the temp file on <em>every</em> path, so a failed
+          write never leaves junk behind.
+        </p>
+        <pre style="margin-top:12px;font-size:11px;"><span class="k">boolean</span> moved = <span class="k">false</span>;
+<span class="k">try</span> {
+    Files.write(temp, lines, UTF_8);
+    Files.move(temp, file, REPLACE_EXISTING, ATOMIC_MOVE);
+    moved = <span class="k">true</span>;
+} <span class="k">finally</span> {
+    <span class="k">if</span> (!moved) Files.deleteIfExists(temp);
+}</pre>
+      </div>
+      <div>
+        <h3>Multi-catch — one recovery path</h3>
+        <p class="small" style="margin-top:6px;">
+          Two different failures mean the same thing to the caller: use the fallback. A blank
+          cell and a garbled cell are both "not a usable number".
+        </p>
+        <pre style="margin-top:12px;font-size:11px;"><span class="k">public static int</span> toInt(<span class="t">String</span> value, <span class="k">int</span> fallback) {
+    <span class="k">try</span> {
+        <span class="k">if</span> (value == <span class="k">null</span> || value.trim().isEmpty())
+            <span class="k">throw new</span> <span class="t">NumberFormatException</span>(<span class="s">"blank"</span>);
+        <span class="k">return</span> <span class="t">Integer</span>.parseInt(value.trim());
+    } <span class="k">catch</span> (<span class="t">NumberFormatException</span> | <span class="t">NullPointerException</span> e) {
+        <span class="k">return</span> fallback;
+    }
+}</pre>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">09</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 10. CONCURRENCY ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Lectures 26–31</span>
+    <span>Concurrency</span>
+  </div>
+  <h2>One thread per contact, then join
+    <span class="sub">A slow channel for one person must not delay everybody else — and the caller must not read results early.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-2-wide">
+      <div>
+        <div class="flow" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <div class="step" style="border-color:#fca5a5;background:var(--red-soft);">
+            <b>main</b> &rarr; <code>dispatch()</code> &rarr; picks active contacts in priority order
+          </div>
+          <div class="farrow" style="text-align:center;">&#9660;</div>
+          <div class="step">
+            <b>deliver-C1</b> &middot; <b>deliver-C2</b> &middot; <b>deliver-C3</b> &hellip;
+            &nbsp;<span class="small">one worker per contact, each sleeps 15 ms per channel</span>
+          </div>
+          <div class="farrow" style="text-align:center;">&#9660;</div>
+          <div class="step" style="border-color:#86efac;background:#ecfdf5;">
+            <b>join()</b> on every worker &mdash; then, and only then, read results
+          </div>
+        </div>
+
+        <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:20px;">
+          <div class="stat"><div class="v">2.3&times;</div><div class="k">Measured speedup, 6 contacts</div></div>
+          <div class="stat info"><div class="v">3</div><div class="k">Workers per 3-channel alert</div></div>
+        </div>
+      </div>
+      <div>
+        <h3>Why <code>join()</code> is not optional</h3>
+        <p class="small" style="margin-top:6px;">
+          Without it, <code>dispatch()</code> could return while a worker is still writing its
+          results into the log. <code>join()</code> establishes a happens-before edge: everything
+          the worker wrote is visible to the caller afterwards.
+        </p>
+        <h3 style="margin-top:16px;">Daemon thread for housekeeping</h3>
+        <p class="small" style="margin-top:6px;">
+          <code>OverdueWatcher</code> polls for alerts past their response window. Its thread is a
+          <strong>daemon</strong>, so closing the console kills it and the JVM exits immediately
+          rather than hanging.
+        </p>
+        <h3 style="margin-top:16px;">Also covered</h3>
+        <p class="small" style="margin-top:6px;">
+          <code>sleep()</code> as network latency &nbsp;&middot;&nbsp; <code>interrupt()</code> with
+          the flag restored &nbsp;&middot;&nbsp; named threads for readable traces &nbsp;&middot;&nbsp;
+          <code>volatile</code> stop flag.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">10</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 11. RACE CONDITION ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Lectures 30–31</span>
+    <span>Race Condition</span>
+  </div>
+  <h2>Demonstrated, not just described
+    <span class="sub">Ten threads, 20 000 increments, one shared counter — first without a lock, then with one.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-2">
+      <div>
+        <div class="console"><span class="dim">Run 1: no synchronization (the bug)</span>
+<span class="fail">[!] Counted 18986 of 20000 - lost 1014 updates</span>
+Each thread did read-modify-write on the same field
+with no lock, so updates overwrote each other.
+
+<span class="dim">Run 2: synchronized block (the fix)</span>
+<span class="ok">[ok] Counted 20000 of 20000 - exact</span>
+The counter is now only touched inside
+synchronized(this).</div>
+        <p class="small" style="margin-top:12px;">
+          Actual output from <code>run.bat --race</code>. The loss varies per run, which is what
+          makes it a genuine race rather than a scripted failure.
+        </p>
+      </div>
+      <div>
+        <h3>Three conditions for a race</h3>
+        <div class="flow" style="margin-top:10px;flex-direction:column;align-items:stretch;gap:8px;">
+          <div class="step">Shared mutable state <span class="small">— the counter</span></div>
+          <div class="step">Concurrent access <span class="small">— ten threads</span></div>
+          <div class="step">Non-atomic operation <span class="small">— <code>i = i + 1</code></span></div>
+        </div>
+        <h3 style="margin-top:18px;">The fix, and why it is enough</h3>
+        <pre style="margin-top:8px;font-size:11px;"><span class="k">public void</span> recordBatch(<span class="t">String</span> name, <span class="t">List</span>&lt;<span class="t">Notification</span>&gt; batch) {
+    <span class="k">if</span> (synchronize) {
+        <span class="k">synchronized</span> (<span class="k">this</span>) { record(batch); }
+    } <span class="k">else</span> {
+        record(batch);   <span class="c">// deliberately unsafe, for the demo</span>
+    }
+}</pre>
+        <p class="small" style="margin-top:10px;">
+          <code>synchronized</code> gives <strong>both</strong> atomicity and visibility — the
+          monitor is released with a happens-before edge. <code>volatile</code> alone would give
+          visibility but <em>not</em> atomicity.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">11</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 12. RESULTS ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Evidence</span>
+    <span>Results</span>
+  </div>
+  <h2>The system, measured
+    <span class="sub">Real output from the scripted demo and the self-check suite.</span>
+  </h2>
+  <div class="body">
+    <div class="stats">
+      <div class="stat good"><div class="v">113</div><div class="k">Assertions passing</div></div>
+      <div class="stat info"><div class="v">3&nbsp;856</div><div class="k">Lines of Java</div></div>
+      <div class="stat info"><div class="v">32</div><div class="k">Source files</div></div>
+      <div class="stat"><div class="v">0</div><div class="k">Compiler warnings</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-top:22px;">
+      <div>
+        <h3>Delivery matrix — severity × channel</h3>
+        <div class="console" style="margin-top:8px;font-size:11px;"><span class="hdr">+--------------+-------+-------+-------+-----------+</span>
+|   Severity   | CALL  |  SMS  | EMAIL | Row total |
+<span class="hdr">+--------------+-------+-------+-------+-----------+</span>
+| CRITICAL     | 19/24 | 23/24 | 13/15 |        63 |
+| Column total |    24 |    24 |    15 |        63 |
+<span class="hdr">+--------------+-------+-------+-------+-----------+</span></div>
+        <p class="small" style="margin-top:8px;">
+          Straight out of the <code>int[4][3]</code>. Partial delivery is visible — exactly the
+          point of simulating failures.
+        </p>
+      </div>
+      <div>
+        <h3>Test coverage by area — 113 assertions</h3>
+        <table style="margin-top:8px;font-size:13px;">
+          <tbody>
+            <tr><td style="padding:5px 8px;">Contact validation</td><td class="num" style="padding:5px 8px;font-weight:700;">8</td></tr>
+            <tr><td style="padding:5px 8px;">String pool &amp; immutability</td><td class="num" style="padding:5px 8px;font-weight:700;">8</td></tr>
+            <tr><td style="padding:5px 8px;">Contact rules &amp; dedupe</td><td class="num" style="padding:5px 8px;font-weight:700;">14</td></tr>
+            <tr><td style="padding:5px 8px;">Custom exceptions</td><td class="num" style="padding:5px 8px;font-weight:700;">7</td></tr>
+            <tr><td style="padding:5px 8px;">Polymorphic routing</td><td class="num" style="padding:5px 8px;font-weight:700;">10</td></tr>
+            <tr><td style="padding:5px 8px;">Alert lifecycle</td><td class="num" style="padding:5px 8px;font-weight:700;">11</td></tr>
+            <tr><td style="padding:5px 8px;">PriorityQueue ordering</td><td class="num" style="padding:5px 8px;font-weight:700;">8</td></tr>
+            <tr><td style="padding:5px 8px;">HashMap / TreeMap</td><td class="num" style="padding:5px 8px;font-weight:700;">8</td></tr>
+            <tr><td style="padding:5px 8px;">Delivery matrix</td><td class="num" style="padding:5px 8px;font-weight:700;">10</td></tr>
+            <tr><td style="padding:5px 8px;">Persistence round-trip</td><td class="num" style="padding:5px 8px;font-weight:700;">10</td></tr>
+            <tr><td style="padding:5px 8px;">Escalation &amp; empty list</td><td class="num" style="padding:5px 8px;font-weight:700;">10</td></tr>
+            <tr><td style="padding:5px 8px;">Concurrency &amp; watcher</td><td class="num" style="padding:5px 8px;font-weight:700;">9</td></tr>
+            <tr style="border-top:2px solid var(--line-2);"><td style="padding:6px 8px;font-weight:800;">Total</td><td class="num" style="padding:6px 8px;font-weight:800;color:var(--green);">113</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum">12</div>
+  <div class="rule"></div>
+</section>
+
+<!-- ============ 13. LIMITS ============ -->
+<section class="slide">
+  <div class="meta">
+    <span class="tag"><span class="dot"></span>Closing</span>
+    <span>Limitations &amp; Future Scope</span>
+  </div>
+  <h2>What it does not do, and what comes next
+    <span class="sub">Being explicit about the boundary is part of the design, not an apology for it.</span>
+  </h2>
+  <div class="body">
+    <div class="grid-2">
+      <div>
+        <h3 style="color:var(--red);">Known limitations</h3>
+        <ul class="clean" style="margin-top:12px;">
+          <li><b>Delivery is simulated.</b> Nothing is dialled or sent — the value is in the attempt model, not telephony.</li>
+          <li><b>Single user, single process.</b> Two instances editing the CSV files at once are not guarded.</li>
+          <li><b>Severity never downgrades.</b> A mistaken alert should be resolved with a note, not quietly de-escalated.</li>
+          <li><b>Capped at 12 contacts.</b> Keeps console output readable during a demo.</li>
+          <li><b>Console only.</b> No graphical interface, by design.</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="color:var(--green);">Plausible extensions</h3>
+        <ul class="clean" style="margin-top:12px;">
+          <li><b>Real gateways.</b> Swap a <code>Notifier</code> implementation for an SMTP or SMS API client — the engine is unchanged.</li>
+          <li><b>Database backing.</b> Replace <code>DataStore</code> with JDBC; the service layer does not know the difference.</li>
+          <li><b>Location sharing.</b> Attach coordinates and render them in the alert card.</li>
+          <li><b>Automatic escalation timer.</b> Promote severity when nobody acknowledges within the window.</li>
+          <li><b>Web dashboard.</b> Reuse the service layer behind an HTTP front end.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:24px;background:#0f172a;border-color:#0f172a;padding:24px 26px;">
+      <p style="color:#e2e8f0;font-size:16px;line-height:1.55;margin:0;">
+        <strong style="color:#fff;">The core idea:</strong> severity is not a label, it is a
+        <em style="color:#f87171;">policy</em> — it decides the channel set, the deadline, and the
+        position in the queue. Everything else in the system follows from that one decision.
+      </p>
+    </div>
+  </div>
+  <div class="pagenum">13</div>
+  <div class="rule"></div>
+</section>
+
+</body>
+</html>
