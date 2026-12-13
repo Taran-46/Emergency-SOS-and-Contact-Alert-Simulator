@@ -1,12 +1,15 @@
 package sos;
 
 import sos.exception.InvalidContactException;
+import sos.model.Contact;
+import sos.model.SosAlert;
 import sos.notify.DeliveryLog;
 import sos.notify.NotificationEngine;
 import sos.notify.OverdueWatcher;
 import sos.service.AlertService;
 import sos.service.ContactService;
 import sos.storage.DataStore;
+import sos.storage.JdbcStore;
 import sos.ui.Menu;
 import sos.ui.Renderer;
 import sos.util.Console;
@@ -15,13 +18,16 @@ import sos.util.Style;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 /**
  * Entry point.
  *
  *   java -cp out sos.Main              interactive console
  *   java -cp out sos.Main --demo       scripted walkthrough, then exit
+ *   java -cp out sos.Main --advanced   JDBC, producer-consumer, streams, paging
  *   java -cp out sos.Main --race       concurrency demonstration (race + fix)
+ *   java -cp out sos.Main --jdbc       persist to the H2 database instead of CSV
  *   java -cp out sos.Main --reset      wipe saved data first
  *   java -cp out sos.Main --no-color   disable ANSI colour
  */
@@ -31,14 +37,22 @@ public class Main {
         boolean demo = false;
         boolean reset = false;
         boolean race = false;
+        boolean advanced = false;
+        boolean jdbc = false;
 
         for (String arg : args) {
             switch (arg.toLowerCase()) {
                 case "--demo":
                     demo = true;
                     break;
+                case "--advanced":
+                    advanced = true;
+                    break;
                 case "--race":
                     race = true;
+                    break;
+                case "--jdbc":
+                    jdbc = true;
                     break;
                 case "--reset":
                     reset = true;
@@ -48,7 +62,8 @@ public class Main {
                     break;
                 default:
                     System.out.println("Unknown option: " + arg);
-                    System.out.println("Usage: java -cp out sos.Main [--demo] [--race] [--reset] [--no-color]");
+                    System.out.println("Usage: java -cp out sos.Main "
+                            + "[--demo] [--advanced] [--race] [--jdbc] [--reset] [--no-color]");
                     return;
             }
         }
@@ -76,7 +91,9 @@ public class Main {
         Renderer out = new Renderer();
 
         try {
-            if (store.exists()) {
+            if (jdbc) {
+                loadFromDatabase(store, contacts, alerts, out);
+            } else if (store.exists()) {
                 contacts.load();
                 alerts.load();
             } else {
@@ -109,8 +126,90 @@ public class Main {
             return;
         }
 
+        if (advanced) {
+            AdvancedDemo.run(contacts, alerts, out, store);
+            return;
+        }
+
         startOverdueWatcher(alerts, out);
         new Menu(new Console(), out, contacts, alerts, saveHook).run();
+    }
+
+    /**
+     * Loads contacts and alerts from the embedded H2 database.
+     *
+     * <p>The database is the source of truth when it already holds data. When it
+     * is empty, the CSV files are imported into it first (or the built-in seed
+     * contacts are used if there is nothing on disk), so the first
+     * {@code --jdbc} run never starts from an empty simulator.
+     *
+     * <p>Deliberately thorough about failure: if the driver jar is missing, the
+     * database is locked, or the files cannot be written, the method falls back
+     * to the CSV path rather than aborting. A persistence problem must never
+     * stop the simulator from starting.
+     */
+    private static void loadFromDatabase(DataStore store, ContactService contacts,
+                                         AlertService alerts, Renderer out)
+            throws IOException, InvalidContactException {
+
+        if (!JdbcStore.driverAvailable()) {
+            System.out.println(Style.yellow("H2 driver not found on the classpath."));
+            System.out.println("Run through run.bat (which adds lib\\h2.jar), or continue with CSV.");
+            loadFromCsv(store, contacts, alerts);
+            return;
+        }
+
+        JdbcStore db = new JdbcStore(JdbcStore.DEFAULT_URL);
+        try {
+            db.initialise();
+
+            List<Contact> storedContacts = db.loadContacts();
+            List<SosAlert> storedAlerts = db.loadAlerts();
+
+            if (storedContacts.isEmpty() && storedAlerts.isEmpty()) {
+                // First --jdbc run: adopt whatever the CSV layer already has.
+                if (store.exists()) {
+                    contacts.load();
+                    alerts.load();
+                } else {
+                    contacts.seedDefaults();
+                }
+                db.saveContacts(contacts.all());
+                db.saveAlerts(alerts.all());
+                out.info("Database was empty - imported " + contacts.all().size()
+                        + " contact(s) and " + alerts.all().size() + " alert(s) from CSV.");
+                contacts.save();
+                alerts.save();
+                return;
+            }
+
+            // The database wins, and the CSV files are kept in step with it so
+            // switching back to the default storage shows the same records.
+            store.saveContacts(storedContacts);
+            store.saveAlerts(storedAlerts);
+            contacts.load();
+            alerts.load();
+            out.info("Loaded " + storedContacts.size() + " contact(s) and "
+                    + storedAlerts.size() + " alert(s) from the database.");
+
+        } catch (java.sql.SQLException failure) {
+            System.out.println(Style.yellow("Database unavailable: " + failure.getMessage()));
+            System.out.println("Falling back to CSV storage.");
+            loadFromCsv(store, contacts, alerts);
+        }
+    }
+
+    /** The default CSV path: load what is there, or seed the built-in contacts. */
+    private static void loadFromCsv(DataStore store, ContactService contacts, AlertService alerts)
+            throws IOException, InvalidContactException {
+        if (store.exists()) {
+            contacts.load();
+            alerts.load();
+        } else {
+            contacts.seedDefaults();
+            contacts.save();
+            alerts.save();
+        }
     }
 
     /**
