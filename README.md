@@ -5,8 +5,9 @@ emergency contacts, raises SOS alerts with severity levels, simulates notifying
 contacts over call/SMS/email, keeps a searchable alert history, and always
 serves the most critical open alert first.
 
-No external libraries, no build tool and no database: `javac` and the JDK are
-enough. Data is stored in three CSV files under `data/`.
+No external libraries, no build tool and no server: `javac` and the JDK are
+enough. Data is stored in three CSV files under `data/`, with an optional
+embedded-database mode (`--jdbc`) that needs no installation.
 
 ---
 
@@ -15,9 +16,9 @@ enough. Data is stored in three CSV files under `data/`.
 | | |
 |---|---|
 | Language | Java 17 or newer (tested on Java 26) |
-| Libraries | none - JDK only |
+| Libraries | none - JDK only. `lib/h2.jar` is used only for the optional `--jdbc` mode |
 | Build | plain `javac`, or `run.bat` / `run.sh` |
-| Storage | CSV files in `data/` |
+| Storage | CSV files in `data/`, or an embedded H2 database with `--jdbc` |
 
 ---
 
@@ -49,7 +50,9 @@ java -cp out sos.Main
 |---|---|
 | *(none)* | Interactive menu |
 | `--demo` | Scripted 10-step walkthrough, then exits. Best for a viva. |
+| `--advanced` | JDBC, producer-consumer, streams and paging walkthrough |
 | `--race` | Concurrency demo: shows a race condition, then the fix |
+| `--jdbc` | Persist to the embedded H2 database instead of CSV |
 | `--reset` | Delete saved data before starting |
 | `--no-color` | Disable ANSI colours (for logs or old terminals) |
 
@@ -59,7 +62,23 @@ java -cp out sos.Main
 test.bat
 ```
 
-Runs 113 assertions. Exits with code 1 on failure, so it works in CI.
+Runs 193 assertions. Exits with code 1 on failure, so it works in CI.
+
+### Database mode (`--jdbc`)
+
+The optional JDBC layer stores the same three entities in a real relational
+database. It uses **embedded H2** (`lib/h2.jar`), so there is no server to
+install, no port to open and no password to remember:
+
+```bat
+run.bat --jdbc
+```
+
+The database file is `data/sosdb.mv.db`. On the first `--jdbc` run the existing
+CSV files are imported; afterwards the database is the source of truth and the
+CSV files are kept in step with it. If the jar is missing or the database cannot
+be opened, the application prints why and falls back to CSV — persistence is
+never allowed to stop the simulator from starting.
 
 ---
 
@@ -140,9 +159,12 @@ unchecked. That is the standard rule and worth saying out loud.
 | **`TreeSet`** | `ContactService.all()` | priority-sorted contact view, ordering supplied by `Comparable` |
 | **`TreeMap`** | `AlertService.severityBreakdown()` | severity tally already ordered by a `Comparator`, no sort needed |
 | `LinkedHashMap` | `NotificationEngine.notifiers`, CSV grouping | stable iteration order for display |
+| **`ArrayDeque`** | `DeliveryQueue.items` | FIFO queue for producer-consumer: array-backed, no per-node allocation |
+| **`TreeSet` + `Comparator`** | `AlertAnalytics.distinctLocations` | case-insensitive distinct *and* ordering in one collector |
 | `Comparable` | `Contact`, `SosAlert` | natural ordering |
 | `Comparator` | `AlertService.TRIAGE`, `URGENCY_ORDER` | explicit triage policy |
 | **2D array** | `DeliveryMatrix` | severity by channel grid |
+| **`Iterator` / `ListIterator`** | `Page.of()`, `AdvancedDemo` ListIterator walk | single-pass paging, and a reversible walk with index reporting |
 
 The subtle point worth raising: a `PriorityQueue` only guarantees its **head**
 is the smallest element; it is not internally sorted. And because severity is
@@ -170,6 +192,69 @@ caveat is worth more than using the class.
 Run `--race` and the demo explains itself: 20 000 expected updates, a few
 hundred to a few thousand lost without the lock (the exact number changes every
 run, which is the point), and zero lost with it.
+
+### Inter-thread communication: `wait()` / `notifyAll()`
+
+`DeliveryQueue` is a bounded producer-consumer queue built on a plain monitor,
+with no `java.util.concurrent` types, so the coordination is visible:
+
+| Element | Why it is there |
+|---|---|
+| `synchronized (lock)` | you cannot `wait()` without owning the monitor |
+| `while (full) lock.wait()` | the condition is **re-checked** after waking, because a wakeup may be spurious or the slot may have been taken by another producer |
+| `lock.notifyAll()` after every add/remove | both producers and consumers wait on the same monitor; `notify()` could wake the wrong side and deadlock |
+| `close()` | sets a flag and calls `notifyAll()`, so no thread is left blocked forever |
+
+Run `--advanced` to see the observed peak occupancy (never above capacity) and
+how often each side had to block.
+
+### Streams and lambdas
+
+`AlertAnalytics` is read-only reporting built from Stream API pipelines:
+`filter`, `map`, `flatMap`, `distinct`, `sorted`, `skip`, `limit`, and terminal
+operations `collect`, `count`, `max`, `summaryStatistics`. Collectors used:
+`groupingBy` (with an `EnumMap` and a `TreeMap` factory), `counting`,
+`averagingDouble`, `mapping`/`toSet`, `joining`, and `toCollection` into a
+`TreeSet` with a case-insensitive `Comparator`.
+
+The two points worth making out loud: intermediate operations are **lazy**, so
+`filter(...).findFirst()` stops at the first match; and a pipeline **never
+mutates** its source list, which is why `AlertService` still owns all mutation
+and this class can be static and stateless.
+
+### File I/O: `java.io` and `StreamTokenizer`
+
+`TextExporter` writes a human-readable log with `FileWriter`/`BufferedWriter`
+and reads it back with `FileReader`/`BufferedReader` plus a
+`StreamTokenizer`. It is deliberately separate from `DataStore`, which uses
+`java.nio.file` for the application's own CSV storage — the exporter exists to
+produce something a person can open in Notepad.
+
+The `StreamTokenizer` is configured so that `' '` (32) to `'ÿ'` (255) are word
+characters, which is what lets `location=Sector 14` survive a round trip;
+`'|'` is an ordinary character acting as the field separator, and `'#'` starts
+a comment so a log can be annotated by hand and still import.
+
+### JDBC
+
+`JdbcStore` talks to an embedded H2 database through `java.sql`:
+
+| JDBC feature | Where |
+|---|---|
+| `DriverManager.getConnection(url, user, password)` | `connect()` |
+| `PreparedStatement` with `?` binding | every insert and select |
+| `executeUpdate()` | `CREATE TABLE`, `INSERT`, `DELETE` |
+| `executeQuery()` + `ResultSet` cursor | `loadContacts()`, `loadAlerts()` |
+| typed getters (`getInt`, `getString`, `getBoolean`, `getTimestamp`) | model mapping |
+| `addBatch()` / `executeBatch()` | bulk insert of contacts and alerts |
+| transaction with `commit()` / `rollback()` | `saveContacts()`, `saveAlerts()` |
+| `COUNT(*)` aggregate | `rowCounts()` |
+| try-with-resources | every statement and result set |
+
+`?` binding is also the defence against SQL injection: the value is sent
+separately from the statement text, so it can never be parsed as SQL. The test
+suite proves this by storing a contact called
+`Robert'); DROP TABLE contacts;--` and checking the table still exists.
 
 ---
 
@@ -205,8 +290,9 @@ So a `LOW` alert raised after a `CRITICAL` one still sits below it in the heap.
 src/sos/
   Main.java                  entry point, argument parsing, wiring, watcher startup
   Demo.java                  scripted walkthrough for --demo
+  AdvancedDemo.java          JDBC, producer-consumer, streams and paging for --advanced
   RaceDemo.java              concurrency demonstration for --race
-  SelfTest.java              113 assertions, no JUnit
+  SelfTest.java              193 assertions, no JUnit
   exception/
     InvalidContactException.java   checked - bad user input
     AlertNotFoundException.java    unchecked - unknown id
@@ -227,13 +313,17 @@ src/sos/
     NotificationEngine.java  thread-per-contact dispatch over the interface
     DeliveryLog.java         shared counter, synchronized or not (race demo)
     DeliveryMatrix.java      the int[][] severity-by-channel grid
+    DeliveryQueue.java       bounded producer-consumer using wait/notifyAll
     OverdueWatcher.java      daemon Runnable polling for overdue alerts
   service/
     ContactService.java      registry, HashSet dedupe, TreeSet view, checked validation
     AlertService.java        PriorityQueue queue, HashMap index, TreeMap stats
+    AlertAnalytics.java      read-only reporting built from Stream API pipelines
   storage/
     DataStore.java           CSV load/save, finally-guarded atomic writes
     Csv.java                 quoting, escaping, multi-catch integer parsing
+    TextExporter.java        FileWriter/FileReader + StreamTokenizer text log
+    JdbcStore.java           JDBC persistence on embedded H2, PreparedStatement CRUD
   ui/
     Menu.java                the interactive menus
     Renderer.java            tables, alert cards, dashboard, delivery matrix
@@ -271,8 +361,9 @@ Commas, quotes and newlines inside a field are quoted and escaped, so
 ## Walkthrough for a demo or viva
 
 1. `run.bat --demo` to show the whole flow, including the delivery matrix.
-2. `run.bat --race` to show the race condition and its fix.
-3. Then `run.bat` live:
+2. `run.bat --advanced` to show JDBC, the producer-consumer queue, streams and paging.
+3. `run.bat --race` to show the race condition and its fix.
+4. Then `run.bat` live:
    - Menu 4: add a contact, then try a bad phone number to show the checked
      exception, then try a duplicate number to show the `HashSet` check.
    - Menu 1: raise a `CRITICAL` alert; point out the workers, the three
@@ -312,6 +403,58 @@ Commas, quotes and newlines inside a field are quoted and escaped, so
   A local builder cannot be shared between threads, so the lock would buy
   nothing and cost throughput. `StringBuffer` is the right choice only when the
   same builder instance is reachable from several threads.
+- **What is a generic type, and where do you use one you wrote yourself?**
+  `Page<T>` in `util`. `T` is a type parameter, so one paging class serves
+  contacts, alerts and notifications with no cast. Its factory is
+  `static <T> Page<T> of(List<? extends T> source, ...)` — the
+  `? extends T` is a bounded wildcard, which lets a `List<Contact>` be passed
+  even though the parameter is not exactly `List<T>`.
+- **What is the difference between `Iterator` and `ListIterator`?**
+  `Iterator` moves forward only and cannot report a position. `ListIterator`
+  moves both ways, can set/add during iteration, and reports
+  `nextIndex()`/`previousIndex()`. `Page.of()` uses a `ListIterator` so paging
+  does not assume `get(i)` is fast; `AdvancedDemo` walks notifications backwards
+  with one to show the reverse direction.
+- **Why a `while` loop around `wait()`, not an `if`?** A waiting thread can be
+  woken without the condition becoming true — a spurious wakeup — and with
+  `notifyAll()` several waiters wake and race for one free slot. The condition
+  must therefore be re-tested after every wakeup.
+- **Why `notifyAll()` instead of `notify()` in `DeliveryQueue`?** Producers and
+  consumers wait on the same monitor. A single `notify()` may wake another
+  producer when a consumer was needed, and neither can proceed, which deadlocks.
+  `notifyAll()` wakes everyone and each waiter re-checks its own condition.
+- **What does laziness mean for a stream?** Intermediate operations such as
+  `filter` and `map` do nothing until a terminal operation runs.
+  `filter(...).findFirst()` stops at the first match instead of scanning the
+  whole list.
+- **Does a stream modify the list it reads?** No. A pipeline never mutates its
+  source, which is why `AlertAnalytics` is static, stateless and read-only while
+  `AlertService` keeps sole ownership of mutation.
+- **Why is `distinct()` not enough to deduplicate locations?** It compares with
+  `equals`, so `"sector 14"` and `"Sector 14"` survive as different values. The
+  code collects into a `TreeSet` carrying a case-insensitive `Comparator`, which
+  deduplicates and orders in the same step.
+- **Why `ArrayDeque` rather than `LinkedList` for the queue?** `ArrayDeque` is a
+  resizable array with no per-element node allocation and constant-time
+  operations at both ends, so it is faster and lighter for a FIFO.
+- **What is the difference between `java.nio.file` and `java.io` here?**
+  `DataStore` uses `java.nio.file` for the application's own storage: `Path`,
+  `Files`, atomic move. `TextExporter` uses `java.io` character streams because
+  its job is a human-readable export a person can open in Notepad, and it wants
+  `StreamTokenizer` on the reading side.
+- **Why `PreparedStatement` instead of building a SQL string?** It separates the
+  statement text from the values, so a value can never be parsed as SQL — that
+  is the defence against injection. It also lets the driver cache the plan, and
+  it removes the quoting bugs that string concatenation invites.
+- **Why is the database write wrapped in a transaction?** `saveAlerts` deletes
+  then re-inserts. Without a transaction a failure part-way would leave the
+  database empty. `commit()` publishes the whole change and `rollback()` undoes
+  it, so the stored data is never half-written.
+- **Why H2 and not MySQL?** MySQL needs a running server, credentials and a
+  driver jar, and a demo that stops on a password prompt in front of an examiner
+  is a disaster. Embedded H2 is a real relational database with real SQL and real
+  JDBC, needs no server and no password, and the code is portable to MySQL by
+  changing only the JDBC URL and driver class name.
 
 ---
 

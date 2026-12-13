@@ -1,5 +1,5 @@
 @echo off
-REM Self-check suite: 160 assertions, no JUnit required.
+REM Self-check suite: 193 assertions, no JUnit required.
 cd /d "%~dp0"
 
 if not exist out mkdir out
