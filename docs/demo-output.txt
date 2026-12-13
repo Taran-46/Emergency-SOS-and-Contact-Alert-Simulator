@@ -29,7 +29,7 @@ Saved data cleared.
   ------------------------------------------------------------------------------
   Location    : Sector 14, Gurugram - Flat 402
   Description : Chest pain, breathing difficulty. Unable to speak.
-  Raised      : 13 Dec 2026, 16:22  (response window 5 min)
+  Raised      : 13 Dec 2026, 17:39  (response window 5 min)
   Age         : 0 min
   ------------------------------------------------------------------------------
   +---------+-----------------+-----------+--------------------------------------+
@@ -56,9 +56,9 @@ Saved data cleared.
 
   Timeline
   ------------
-  > [13 Dec 16:22] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
-  > [13 Dec 16:22] Dispatching Critical alert to 6 contact(s)
-  > [13 Dec 16:22] Notification round finished: 17/17 delivered
+  > [13 Dec 17:39] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
+  > [13 Dec 17:39] Dispatching Critical alert to 6 contact(s)
+  > [13 Dec 17:39] Notification round finished: 17/17 delivered
 
   Step 3: Raise a HIGH-severity alert
   ---------------------------------------
@@ -68,15 +68,15 @@ Saved data cleared.
   ------------------------------------------------------------------------------
   Location    : Office parking lot, Cyber City
   Description : Twisted ankle, cannot walk. Building security informed.
-  Raised      : 13 Dec 2026, 16:22  (response window 15 min)
+  Raised      : 13 Dec 2026, 17:39  (response window 15 min)
   Age         : 0 min
   ------------------------------------------------------------------------------
   +---------+-----------------+-----------+--------------------------------------+
   | Channel |     Contact     |  Result   |                Detail                |
   +---------+-----------------+-----------+--------------------------------------+
-  | CALL    | Aarav Sharma    | delivered | Ringing ***********3210 - voice m... |
+  | CALL    | Aarav Sharma    | failed    | No answer on ***********3210         |
   | SMS     | Aarav Sharma    | delivered | Text delivered to ***********3210    |
-  | CALL    | City Ambulance  | delivered | Ringing 102 - voice message played   |
+  | CALL    | City Ambulance  | failed    | No answer on 102                     |
   | SMS     | City Ambulance  | delivered | Text delivered to 102                |
   | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
   | SMS     | Meera Sharma    | delivered | Text delivered to ***********6780    |
@@ -84,15 +84,15 @@ Saved data cleared.
   | SMS     | Dr. Neha Kapoor | delivered | Text delivered to ***********2121    |
   | CALL    | Rohan Verma     | delivered | Ringing ***********6655 - voice m... |
   | SMS     | Rohan Verma     | delivered | Text delivered to ***********6655    |
-  | CALL    | Sunita Rao      | delivered | Ringing ***********4444 - voice m... |
+  | CALL    | Sunita Rao      | failed    | No answer on ***********4444         |
   | SMS     | Sunita Rao      | delivered | Text delivered to ***********4444    |
   +---------+-----------------+-----------+--------------------------------------+
 
   Timeline
   ------------
-  > [13 Dec 16:22] Alert created with High severity at Office parking lot, Cyber City
-  > [13 Dec 16:22] Dispatching High alert to 6 contact(s)
-  > [13 Dec 16:22] Notification round finished: 12/12 delivered
+  > [13 Dec 17:39] Alert created with High severity at Office parking lot, Cyber City
+  > [13 Dec 17:39] Dispatching High alert to 6 contact(s)
+  > [13 Dec 17:39] Notification round finished: 9/12 delivered
 
   Step 4: Dispatch queue is a PriorityQueue
   ---------------------------------------------
@@ -144,7 +144,7 @@ Saved data cleared.
   ------------------------------------------------------------------------------
   Location    : Sector 14, Gurugram - Flat 402
   Description : Chest pain, breathing difficulty. Unable to speak.
-  Raised      : 13 Dec 2026, 16:22  (response window 5 min)
+  Raised      : 13 Dec 2026, 17:39  (response window 5 min)
   Age         : 0 min
   ------------------------------------------------------------------------------
   +---------+-----------------+-----------+--------------------------------------+
@@ -173,7 +173,7 @@ Saved data cleared.
   | CALL    | City Ambulance  | delivered | Ringing 102 - voice message played   |
   | SMS     | City Ambulance  | delivered | Text delivered to 102                |
   | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
-  | SMS     | Meera Sharma    | failed    | Gateway timeout for ***********6780  |
+  | SMS     | Meera Sharma    | delivered | Text delivered to ***********6780    |
   | EMAIL   | Meera Sharma    | delivered | Mail queued to meera.sharma@examp... |
   | CALL    | Dr. Neha Kapoor | delivered | Ringing ***********2121 - voice m... |
   | SMS     | Dr. Neha Kapoor | delivered | Text delivered to ***********2121    |
@@ -188,10 +188,10 @@ Saved data cleared.
 
   Timeline
   ------------
-  > [13 Dec 16:22] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
-  > [13 Dec 16:22] Dispatching Critical alert to 6 contact(s)
-  > [13 Dec 16:22] Notification round finished: 17/17 delivered
-  > [13 Dec 16:22] Reminder round: 16/17 delivered
+  > [13 Dec 17:39] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
+  > [13 Dec 17:39] Dispatching Critical alert to 6 contact(s)
+  > [13 Dec 17:39] Notification round finished: 17/17 delivered
+  > [13 Dec 17:39] Reminder round: 17/17 delivered
 
   Step 10: Dashboard with the severity x channel matrix
   ---------------------------------------------------------
@@ -207,7 +207,7 @@ Saved data cleared.
   | Resolved              |       1 |
   | Critical & open       |       1 |
   | Overdue               |       0 |
-  | Notification delivery |   95.2% |
+  | Notification delivery |   88.9% |
   | Avg acknowledgement   | 0.0 min |
   | In dispatch queue     |       1 |
   +-----------------------+---------+
@@ -236,7 +236,7 @@ Saved data cleared.
   +--------------+-------+-------+-------+-----------+
   |   Severity   | CALL  |  SMS  | EMAIL | Row total |
   +--------------+-------+-------+-------+-----------+
-  | CRITICAL     | 23/24 | 23/24 | 14/15 |        63 |
+  | CRITICAL     | 20/24 | 23/24 | 13/15 |        63 |
   | Column total |    24 |    24 |    15 |        63 |
   +--------------+-------+-------+-------+-----------+
 

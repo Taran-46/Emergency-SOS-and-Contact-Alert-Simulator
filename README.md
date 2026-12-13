@@ -287,6 +287,13 @@ So a `LOW` alert raised after a `CRITICAL` one still sits below it in the heap.
 ## Project layout
 
 ```
+docs/
+  ProjectReport.docx         project report (Word): cover, chapters, appendices
+  Presentation.pptx          project presentation (16 slides)
+  demo-output.txt            captured output of --demo
+  advanced-output.txt        captured output of --advanced
+  race-output.txt            captured output of --race
+  test-output.txt            captured output of test.bat
 src/sos/
   Main.java                  entry point, argument parsing, wiring, watcher startup
   Demo.java                  scripted walkthrough for --demo

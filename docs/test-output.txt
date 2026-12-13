@@ -1,3 +1,5 @@
+
+== Validation ==
   PASS  phone accepts 10 digits
   PASS  phone accepts +country code
   PASS  phone accepts short emergency code
@@ -6,6 +8,8 @@
   PASS  email accepts normal address
   PASS  email rejects missing domain
   PASS  email rejects spaces
+
+== String pool and immutability ==
   PASS  string literals are the same pooled object
   PASS  literals are equal by value
   PASS  new String() is a different object
@@ -14,6 +18,8 @@
   PASS  runtime concatenation is a new object
   PASS  intern() returns the pooled instance
   PASS  String is immutable: replace does not change the original
+
+== Contact rules and collections ==
   PASS  contact id is generated
   PASS  duplicate phone detected
   PASS  duplicate phone ignores formatting
@@ -28,6 +34,8 @@
   PASS  paused state persists
   PASS  phone index rebuilt on load
   PASS  remove also cleans the phone index
+
+== Custom exceptions ==
   PASS  InvalidContactException rejects a bad phone
   PASS  InvalidContactException rejects a bad email
   PASS  InvalidContactException rejects a short name
@@ -35,6 +43,8 @@
   PASS  a rejected contact is not stored
   PASS  AlertNotFoundException is thrown for an unknown id
   PASS  exists() reports a known id
+
+== Polymorphic routing ==
   PASS  three channels are registered
   PASS  critical uses call+sms+email
   PASS  high uses call+sms
@@ -45,6 +55,8 @@
   PASS  low falls back to email when no phone
   PASS  every registered notifier extends the shared abstract base
   PASS  polymorphic deliver records the right channel
+
+== Alert lifecycle ==
   PASS  alert starts open
   PASS  alert got notifications
   PASS  alert has a timeline
@@ -56,6 +68,8 @@
   PASS  resolve updates status
   PASS  resolved alert leaves queue
   PASS  resolution note is in timeline
+
+== PriorityQueue ordering ==
   PASS  queue holds every open alert
   PASS  heap head is the critical alert
   PASS  peekNext does not remove
@@ -64,14 +78,20 @@
   PASS  acknowledged alert yields to untouched alert
   PASS  escalated alert becomes the heap head
   PASS  queue still holds the right number
+
+== HashMap lookup ==
   PASS  byId finds the first alert
   PASS  byId finds the second alert
   PASS  byId is case-insensitive
   PASS  exists confirms a real id
   PASS  index is rebuilt on load
+
+== TreeMap ordering ==
   PASS  TreeMap reports severities most urgent first
   PASS  TreeMap counts are correct
   PASS  TreeMap includes zero buckets
+
+== Delivery matrix (int[][]) ==
   PASS  matrix has one row per severity
   PASS  matrix has one column per channel
   PASS  critical row counted three attempts
@@ -82,6 +102,8 @@
   PASS  2D cell counts attempts
   PASS  2D cell counts deliveries
   PASS  2D cell success rate is 50%
+
+== CSV persistence round trip ==
   PASS  csv survives commas in names
   PASS  alert count survives reload
   PASS  severity survives reload
@@ -92,25 +114,35 @@
   PASS  acknowledged time survives reload
   PASS  open alerts are re-queued on load
   PASS  no temp files left behind
+
+== Severity escalation ==
   PASS  low escalates to medium
   PASS  medium escalates to high
   PASS  high escalates to critical
   PASS  critical refuses further escalation
   PASS  rejected escalation adds no event
+
+== Empty contact list ==
   PASS  dispatch throws NoActiveContactsException when nobody is registered
   PASS  alert still created with zero contacts
   PASS  no notifications when nobody is registered
   PASS  timeline explains the skip
   PASS  stats handle zero contacts
+
+== Concurrency and the race fix ==
   PASS  synchronized log counts every attempt
   PASS  unsynchronized log never exceeds the true count
   PASS  log reports its mode
+
+== Overdue watcher (daemon thread) ==
   PASS  fresh alert is not overdue
   PASS  watcher finds nothing yet
   PASS  watcher counted its poll
   PASS  watcher flag queue starts empty
   PASS  watcher thread is a daemon
   PASS  watcher can be stopped
+
+== Page<T> generics and iterators ==
   PASS  page 1 holds the first slice
   PASS  page 1 reports 1-based number
   PASS  page 1 reports total pages
@@ -129,6 +161,8 @@
   PASS  page size below 1 is rejected
   PASS  null source is rejected
   PASS  page content is unmodifiable
+
+== Stream API analytics ==
   PASS  empty history has no severity counts
   PASS  empty history has no busiest channel
   PASS  empty history reports zero attempts
@@ -150,6 +184,8 @@
   PASS  negative window bounds are treated as zero
   PASS  responseTimes ignores unacknowledged alerts
   PASS  recentIds caps at the limit
+
+== wait/notify producer-consumer ==
   PASS  queue rejects a capacity below 1
   PASS  every task was consumed
   PASS  consumer thread terminated after close()
@@ -161,6 +197,8 @@
   PASS  consumer is blocked while the queue is empty
   PASS  close() releases a blocked consumer
   PASS  consumer blocked at least once
+
+== java.io text export ==
 Exported 1 alert(s) and 2 notification(s) to build\selftest-text\alerts.txt
   PASS  export created the file
   PASS  one alert round-tripped
@@ -176,6 +214,8 @@ Exported 1 alert(s) and 2 notification(s) to build\selftest-text\alerts.txt
   PASS  a hand-added comment does not break the import
 Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
   PASS  exporting nothing writes a file with no records
+
+== JDBC persistence ==
   PASS  schema can be initialised twice
   PASS  contacts were inserted
   PASS  contacts read back
@@ -193,5 +233,31 @@ Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
   PASS  clear() empties every table
   PASS  bound parameter is stored as data, not executed as SQL
   PASS  the table still exists after the injection attempt
+
+  ----------------------------------------------------
+  area                                  assertions
+  ----------------------------------------------------
+  Validation                               8
+  String pool and immutability             8
+  Contact rules and collections           14
+  Custom exceptions                        7
+  Polymorphic routing                     10
+  Alert lifecycle                         11
+  PriorityQueue ordering                   8
+  HashMap lookup                           5
+  TreeMap ordering                         3
+  Delivery matrix (int[][])               10
+  CSV persistence round trip              10
+  Severity escalation                      5
+  Empty contact list                       5
+  Concurrency and the race fix             3
+  Overdue watcher (daemon thread)          6
+  Page<T> generics and iterators          18
+  Stream API analytics                    21
+  wait/notify producer-consumer           11
+  java.io text export                     13
+  JDBC persistence                        17
+  ----------------------------------------------------
+  total                                  193
 
 passed: 193   failed: 0

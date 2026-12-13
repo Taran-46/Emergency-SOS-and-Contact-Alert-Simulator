@@ -7,7 +7,7 @@
 
   Run 1: no synchronization (the bug)
   ---------------------------------------
-  [!] Counted 17855 of 20000 - lost 2145 updates
+  [!] Counted 17666 of 20000 - lost 2334 updates
   Each thread did read-modify-write on the same field with no lock,
   so updates overwrote each other. This is a lost-update race.
 
