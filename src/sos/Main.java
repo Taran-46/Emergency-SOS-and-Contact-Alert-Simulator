@@ -1,15 +1,15 @@
 package sos;
 
 import sos.exception.InvalidContactException;
-import sos.model.Contact;
-import sos.model.SosAlert;
 import sos.notify.DeliveryLog;
 import sos.notify.NotificationEngine;
 import sos.notify.OverdueWatcher;
 import sos.service.AlertService;
 import sos.service.ContactService;
 import sos.storage.DataStore;
+import sos.storage.JdbcBackedStore;
 import sos.storage.JdbcStore;
+import sos.storage.Store;
 import sos.ui.Menu;
 import sos.ui.Renderer;
 import sos.util.Console;
@@ -22,7 +22,6 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
 
 /**
  * Entry point.
@@ -97,26 +96,46 @@ public class Main {
         }
 
         Path dataDir = Paths.get("data");
-        DataStore store = new DataStore(dataDir);
+        DataStore csv = new DataStore(dataDir);
         // the scripted demo always starts from a clean slate so it is repeatable
         if (reset || demo) {
             try {
-                store.reset();
+                csv.reset();
                 System.out.println("Saved data cleared.");
             } catch (IOException e) {
                 System.out.println("Could not reset data: " + e.getMessage());
             }
         }
 
+        Renderer out = new Renderer();
+
+        // The store has to be chosen before the services are built, because the
+        // services hold it for their whole life. Reading the database here also
+        // proves it is reachable before we commit to it.
+        JdbcStore db = jdbc ? openDatabase(out) : null;
+        boolean databaseEmpty = false;
+        if (db != null) {
+            try {
+                databaseEmpty = db.loadContacts().isEmpty() && db.loadAlerts().isEmpty();
+            } catch (java.sql.SQLException failure) {
+                out.warn("Could not read the database: " + failure.getMessage());
+                out.note("Falling back to CSV storage.");
+                db = null;
+            }
+        }
+
+        // Default is CSV; --jdbc swaps in the database. Nothing downstream -
+        // neither the console nor the dashboard - can tell the difference.
+        Store store = db == null ? csv : new JdbcBackedStore(db);
+
         ContactService contacts = new ContactService(store);
         NotificationEngine engine = new NotificationEngine();
         AlertService alerts = new AlertService(store, contacts, engine);
-        Renderer out = new Renderer();
 
         try {
-            if (jdbc) {
-                loadFromDatabase(store, contacts, alerts, out);
-            } else if (store.exists()) {
+            if (db != null) {
+                loadFromDatabase(db, csv, contacts, alerts, out, databaseEmpty);
+            } else if (csv.exists()) {
                 contacts.load();
                 alerts.load();
             } else {
@@ -145,12 +164,12 @@ public class Main {
         };
 
         if (demo) {
-            Demo.run(contacts, alerts, out, store);
+            Demo.run(contacts, alerts, out, csv);
             return;
         }
 
         if (advanced) {
-            AdvancedDemo.run(contacts, alerts, out, store);
+            AdvancedDemo.run(contacts, alerts, out, csv);
             return;
         }
 
@@ -210,79 +229,72 @@ public class Main {
     }
 
     /**
-     * Loads contacts and alerts from the embedded H2 database.
+     * Opens the embedded database, or returns {@code null} when it cannot be
+     * used.
      *
-     * <p>The database is the source of truth when it already holds data. When it
-     * is empty, the CSV files are imported into it first (or the built-in seed
-     * contacts are used if there is nothing on disk), so the first
-     * {@code --jdbc} run never starts from an empty simulator.
-     *
-     * <p>Deliberately thorough about failure: if the driver jar is missing, the
-     * database is locked, or the files cannot be written, the method falls back
-     * to the CSV path rather than aborting. A persistence problem must never
-     * stop the simulator from starting.
+     * <p>Deliberately forgiving: a missing driver jar or a locked file prints
+     * the reason and the caller continues on CSV. A persistence problem must
+     * never stop the simulator from starting.
      */
-    private static void loadFromDatabase(DataStore store, ContactService contacts,
-                                         AlertService alerts, Renderer out)
-            throws IOException, InvalidContactException {
-
+    private static JdbcStore openDatabase(Renderer out) {
         if (!JdbcStore.driverAvailable()) {
-            System.out.println(Style.yellow("H2 driver not found on the classpath."));
-            System.out.println("Run through run.bat (which adds lib\\h2.jar), or continue with CSV.");
-            loadFromCsv(store, contacts, alerts);
-            return;
+            out.warn("H2 driver not found on the classpath.");
+            out.note("Run through run.bat (which adds lib\\h2.jar), or continue with CSV.");
+            return null;
         }
-
-        JdbcStore db = new JdbcStore(JdbcStore.DEFAULT_URL);
         try {
+            JdbcStore db = new JdbcStore(JdbcStore.DEFAULT_URL);
             db.initialise();
-
-            List<Contact> storedContacts = db.loadContacts();
-            List<SosAlert> storedAlerts = db.loadAlerts();
-
-            if (storedContacts.isEmpty() && storedAlerts.isEmpty()) {
-                // First --jdbc run: adopt whatever the CSV layer already has.
-                if (store.exists()) {
-                    contacts.load();
-                    alerts.load();
-                } else {
-                    contacts.seedDefaults();
-                }
-                db.saveContacts(contacts.all());
-                db.saveAlerts(alerts.all());
-                out.info("Database was empty - imported " + contacts.all().size()
-                        + " contact(s) and " + alerts.all().size() + " alert(s) from CSV.");
-                contacts.save();
-                alerts.save();
-                return;
-            }
-
-            // The database wins, and the CSV files are kept in step with it so
-            // switching back to the default storage shows the same records.
-            store.saveContacts(storedContacts);
-            store.saveAlerts(storedAlerts);
-            contacts.load();
-            alerts.load();
-            out.info("Loaded " + storedContacts.size() + " contact(s) and "
-                    + storedAlerts.size() + " alert(s) from the database.");
-
+            return db;
         } catch (java.sql.SQLException failure) {
-            System.out.println(Style.yellow("Database unavailable: " + failure.getMessage()));
-            System.out.println("Falling back to CSV storage.");
-            loadFromCsv(store, contacts, alerts);
+            out.warn("Database unavailable: " + failure.getMessage());
+            out.note("Falling back to CSV storage.");
+            return null;
         }
     }
 
-    /** The default CSV path: load what is there, or seed the built-in contacts. */
-    private static void loadFromCsv(DataStore store, ContactService contacts, AlertService alerts)
+    /**
+     * Populates the in-memory services from the database.
+     *
+     * <p>The database is the source of truth in this mode, and the services were
+     * built over it, so every later save goes straight back to it — there is no
+     * second copy to keep in step.
+     *
+     * <p>When the database is empty, whatever is on disk is imported once so the
+     * first {@code --jdbc} run never starts from an empty simulator.
+     */
+    private static void loadFromDatabase(JdbcStore db, DataStore csv, ContactService contacts,
+                                         AlertService alerts, Renderer out, boolean databaseEmpty)
             throws IOException, InvalidContactException {
-        if (store.exists()) {
+
+        if (!databaseEmpty) {
+            // Reads through the store, so memory and database cannot diverge.
             contacts.load();
             alerts.load();
+            out.info("Loaded " + contacts.all().size() + " contact(s) and "
+                    + alerts.all().size() + " alert(s) from the database.");
+            return;
+        }
+
+        if (csv.exists()) {
+            // First run against an empty database: adopt the CSV files.
+            try {
+                db.saveContacts(csv.loadContacts());
+                db.saveAlerts(csv.loadAlertsWithNotifications());
+            } catch (java.sql.SQLException failure) {
+                out.warn("Could not import the CSV files: " + failure.getMessage());
+                return;
+            }
+            contacts.load();
+            alerts.load();
+            out.info("Database was empty - imported " + contacts.all().size()
+                    + " contact(s) and " + alerts.all().size() + " alert(s) from CSV.");
         } else {
             contacts.seedDefaults();
             contacts.save();
             alerts.save();
+            out.info("Database was empty - registered " + contacts.all().size()
+                    + " built-in contact(s).");
         }
     }
 

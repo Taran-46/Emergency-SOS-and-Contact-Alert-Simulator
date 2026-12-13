@@ -26,7 +26,7 @@ import java.util.Map;
  * finally block, which is what guarantees no stray .tmp files are left behind
  * when a write fails part way through.
  */
-public class DataStore {
+public class DataStore implements Store {
 
     private static final String CONTACTS_HEADER = "id,name,phone,email,relationship,priority,active";
     private static final String ALERTS_HEADER =
@@ -53,6 +53,7 @@ public class DataStore {
 
     // ---------------------------------------------------------------- contacts
 
+    @Override
     public List<Contact> loadContacts() throws IOException {
         List<Contact> contacts = new ArrayList<>();
         for (String line : readRows(contactsFile, CONTACTS_HEADER)) {
@@ -72,6 +73,7 @@ public class DataStore {
         return contacts;
     }
 
+    @Override
     public void saveContacts(List<Contact> contacts) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add(CONTACTS_HEADER);
@@ -90,6 +92,7 @@ public class DataStore {
     }
 
     /** Loads alerts and re-attaches their stored notifications. */
+    @Override
     public List<SosAlert> loadAlertsWithNotifications() throws IOException {
         Map<String, List<Notification>> byAlert = loadNotifications();
         return loadAlertsInternal(byAlert);
@@ -129,6 +132,7 @@ public class DataStore {
         return alerts;
     }
 
+    @Override
     public void saveAlerts(List<SosAlert> alerts) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add(ALERTS_HEADER);

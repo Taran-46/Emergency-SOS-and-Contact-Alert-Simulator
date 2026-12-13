@@ -25,11 +25,11 @@ Saved data cleared.
   Contacts are notified on separate threads, then joined before we read results.
 
   ==============================================================================
-  SOS-20261213-001   CRITICAL   Open
+  SOS-20261214-001   CRITICAL   Open
   ------------------------------------------------------------------------------
   Location    : Sector 14, Gurugram - Flat 402
   Description : Chest pain, breathing difficulty. Unable to speak.
-  Raised      : 13 Dec 2026, 22:13  (response window 5 min)
+  Raised      : 14 Dec 2026, 00:11  (response window 5 min)
   Age         : 0 min
   ------------------------------------------------------------------------------
   +---------+-----------------+-----------+--------------------------------------+
@@ -38,15 +38,15 @@ Saved data cleared.
   | CALL    | Aarav Sharma    | delivered | Ringing ***********3210 - voice m... |
   | SMS     | Aarav Sharma    | delivered | Text delivered to ***********3210    |
   | EMAIL   | Aarav Sharma    | delivered | Mail queued to aarav.sharma@examp... |
-  | CALL    | City Ambulance  | delivered | Ringing 102 - voice message played   |
+  | CALL    | City Ambulance  | failed    | No answer on 102                     |
   | SMS     | City Ambulance  | delivered | Text delivered to 102                |
-  | CALL    | Meera Sharma    | failed    | No answer on ***********6780         |
+  | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
   | SMS     | Meera Sharma    | delivered | Text delivered to ***********6780    |
   | EMAIL   | Meera Sharma    | delivered | Mail queued to meera.sharma@examp... |
   | CALL    | Dr. Neha Kapoor | delivered | Ringing ***********2121 - voice m... |
   | SMS     | Dr. Neha Kapoor | delivered | Text delivered to ***********2121    |
   | EMAIL   | Dr. Neha Kapoor | delivered | Mail queued to neha.kapoor@clinic... |
-  | CALL    | Rohan Verma     | failed    | No answer on ***********6655         |
+  | CALL    | Rohan Verma     | delivered | Ringing ***********6655 - voice m... |
   | SMS     | Rohan Verma     | delivered | Text delivered to ***********6655    |
   | EMAIL   | Rohan Verma     | delivered | Mail queued to rohan.verma@exampl... |
   | CALL    | Sunita Rao      | delivered | Ringing ***********4444 - voice m... |
@@ -56,26 +56,26 @@ Saved data cleared.
 
   Timeline
   ------------
-  > [13 Dec 22:13] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
-  > [13 Dec 22:13] Dispatching Critical alert to 6 contact(s)
-  > [13 Dec 22:13] Notification round finished: 15/17 delivered
+  > [14 Dec 00:11] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
+  > [14 Dec 00:11] Dispatching Critical alert to 6 contact(s)
+  > [14 Dec 00:11] Notification round finished: 16/17 delivered
 
   Step 3: Raise a HIGH-severity alert
   ---------------------------------------
 
   ------------------------------------------------------------------------------
-  SOS-20261213-002   HIGH   Open
+  SOS-20261214-002   HIGH   Open
   ------------------------------------------------------------------------------
   Location    : Office parking lot, Cyber City
   Description : Twisted ankle, cannot walk. Building security informed.
-  Raised      : 13 Dec 2026, 22:13  (response window 15 min)
+  Raised      : 14 Dec 2026, 00:11  (response window 15 min)
   Age         : 0 min
   ------------------------------------------------------------------------------
   +---------+-----------------+-----------+--------------------------------------+
   | Channel |     Contact     |  Result   |                Detail                |
   +---------+-----------------+-----------+--------------------------------------+
-  | CALL    | Aarav Sharma    | failed    | No answer on ***********3210         |
-  | SMS     | Aarav Sharma    | delivered | Text delivered to ***********3210    |
+  | CALL    | Aarav Sharma    | delivered | Ringing ***********3210 - voice m... |
+  | SMS     | Aarav Sharma    | failed    | Gateway timeout for ***********3210  |
   | CALL    | City Ambulance  | delivered | Ringing 102 - voice message played   |
   | SMS     | City Ambulance  | delivered | Text delivered to 102                |
   | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
@@ -85,14 +85,14 @@ Saved data cleared.
   | CALL    | Rohan Verma     | delivered | Ringing ***********6655 - voice m... |
   | SMS     | Rohan Verma     | delivered | Text delivered to ***********6655    |
   | CALL    | Sunita Rao      | delivered | Ringing ***********4444 - voice m... |
-  | SMS     | Sunita Rao      | delivered | Text delivered to ***********4444    |
+  | SMS     | Sunita Rao      | failed    | Gateway timeout for ***********4444  |
   +---------+-----------------+-----------+--------------------------------------+
 
   Timeline
   ------------
-  > [13 Dec 22:13] Alert created with High severity at Office parking lot, Cyber City
-  > [13 Dec 22:13] Dispatching High alert to 6 contact(s)
-  > [13 Dec 22:13] Notification round finished: 11/12 delivered
+  > [14 Dec 00:11] Alert created with High severity at Office parking lot, Cyber City
+  > [14 Dec 00:11] Dispatching High alert to 6 contact(s)
+  > [14 Dec 00:11] Notification round finished: 10/12 delivered
 
   Step 4: Dispatch queue is a PriorityQueue
   ---------------------------------------------
@@ -100,20 +100,20 @@ Saved data cleared.
   +---+------------------+----------+--------+------------------------+-----+-------+
   | # |        ID        | Severity | Status |        Location        | Age | Notif |
   +---+------------------+----------+--------+------------------------+-----+-------+
-  | 1 | SOS-20261213-001 | CRITICAL | Open   | Sector 14, Gurugram... |  0m |    17 |
-  | 2 | SOS-20261213-002 | HIGH     | Open   | Office parking lot,... |  0m |    12 |
+  | 1 | SOS-20261214-001 | CRITICAL | Open   | Sector 14, Gurugram... |  0m |    17 |
+  | 2 | SOS-20261214-002 | HIGH     | Open   | Office parking lot,... |  0m |    12 |
   +---+------------------+----------+--------+------------------------+-----+-------+
-  peekNext() -> SOS-20261213-001 (O(1), does not remove)
+  peekNext() -> SOS-20261214-001 (O(1), does not remove)
 
   Step 5: One contact responds, the other alert is escalated
   --------------------------------------------------------------
-  [ok] SOS-20261213-002 acknowledged by a contact.
+  [ok] SOS-20261214-002 acknowledged by a contact.
   An acknowledged alert now ranks below one nobody has touched.
   +---+------------------+----------+--------------+------------------------+-----+-------+
   | # |        ID        | Severity |    Status    |        Location        | Age | Notif |
   +---+------------------+----------+--------------+------------------------+-----+-------+
-  | 1 | SOS-20261213-001 | CRITICAL | Open         | Sector 14, Gurugram... |  0m |    17 |
-  | 2 | SOS-20261213-002 | HIGH     | Acknowledged | Office parking lot,... |  0m |    12 |
+  | 1 | SOS-20261214-001 | CRITICAL | Open         | Sector 14, Gurugram... |  0m |    17 |
+  | 2 | SOS-20261214-002 | HIGH     | Acknowledged | Office parking lot,... |  0m |    12 |
   +---+------------------+----------+--------------+------------------------+-----+-------+
   [ok] Severity raised to Critical, contacts re-notified.
   Escalation mutates a key that is inside the heap, so the queue is rebuilt.
@@ -121,30 +121,30 @@ Saved data cleared.
 
   Step 6: Resolve the acknowledged alert
   ------------------------------------------
-  [ok] SOS-20261213-002 resolved.
+  [ok] SOS-20261214-002 resolved.
 
   Step 7: Alert history
   -------------------------
   +---+------------------+----------+----------+------------------------+-----+-------+
   | # |        ID        | Severity |  Status  |        Location        | Age | Notif |
   +---+------------------+----------+----------+------------------------+-----+-------+
-  | 1 | SOS-20261213-002 | CRITICAL | Resolved | Office parking lot,... |  0m |    29 |
-  | 2 | SOS-20261213-001 | CRITICAL | Open     | Sector 14, Gurugram... |  0m |    34 |
+  | 1 | SOS-20261214-002 | CRITICAL | Resolved | Office parking lot,... |  0m |    29 |
+  | 2 | SOS-20261214-001 | CRITICAL | Open     | Sector 14, Gurugram... |  0m |    34 |
   +---+------------------+----------+----------+------------------------+-----+-------+
 
   Step 8: O(1) lookup by id through the HashMap index
   -------------------------------------------------------
-  [ok] byId(SOS-20261213-001) -> Critical Open
+  [ok] byId(SOS-20261214-001) -> Critical Open
 
   Step 9: Full detail of the critical alert
   ---------------------------------------------
 
   ==============================================================================
-  SOS-20261213-001   CRITICAL   Open
+  SOS-20261214-001   CRITICAL   Open
   ------------------------------------------------------------------------------
   Location    : Sector 14, Gurugram - Flat 402
   Description : Chest pain, breathing difficulty. Unable to speak.
-  Raised      : 13 Dec 2026, 22:13  (response window 5 min)
+  Raised      : 14 Dec 2026, 00:11  (response window 5 min)
   Age         : 0 min
   ------------------------------------------------------------------------------
   +---------+-----------------+-----------+--------------------------------------+
@@ -153,9 +153,26 @@ Saved data cleared.
   | CALL    | Aarav Sharma    | delivered | Ringing ***********3210 - voice m... |
   | SMS     | Aarav Sharma    | delivered | Text delivered to ***********3210    |
   | EMAIL   | Aarav Sharma    | delivered | Mail queued to aarav.sharma@examp... |
+  | CALL    | City Ambulance  | failed    | No answer on 102                     |
+  | SMS     | City Ambulance  | delivered | Text delivered to 102                |
+  | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
+  | SMS     | Meera Sharma    | delivered | Text delivered to ***********6780    |
+  | EMAIL   | Meera Sharma    | delivered | Mail queued to meera.sharma@examp... |
+  | CALL    | Dr. Neha Kapoor | delivered | Ringing ***********2121 - voice m... |
+  | SMS     | Dr. Neha Kapoor | delivered | Text delivered to ***********2121    |
+  | EMAIL   | Dr. Neha Kapoor | delivered | Mail queued to neha.kapoor@clinic... |
+  | CALL    | Rohan Verma     | delivered | Ringing ***********6655 - voice m... |
+  | SMS     | Rohan Verma     | delivered | Text delivered to ***********6655    |
+  | EMAIL   | Rohan Verma     | delivered | Mail queued to rohan.verma@exampl... |
+  | CALL    | Sunita Rao      | delivered | Ringing ***********4444 - voice m... |
+  | SMS     | Sunita Rao      | delivered | Text delivered to ***********4444    |
+  | EMAIL   | Sunita Rao      | delivered | Mail queued to sunita.rao@example... |
+  | CALL    | Aarav Sharma    | delivered | Ringing ***********3210 - voice m... |
+  | SMS     | Aarav Sharma    | failed    | Gateway timeout for ***********3210  |
+  | EMAIL   | Aarav Sharma    | delivered | Mail queued to aarav.sharma@examp... |
   | CALL    | City Ambulance  | delivered | Ringing 102 - voice message played   |
   | SMS     | City Ambulance  | delivered | Text delivered to 102                |
-  | CALL    | Meera Sharma    | failed    | No answer on ***********6780         |
+  | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
   | SMS     | Meera Sharma    | delivered | Text delivered to ***********6780    |
   | EMAIL   | Meera Sharma    | delivered | Mail queued to meera.sharma@examp... |
   | CALL    | Dr. Neha Kapoor | delivered | Ringing ***********2121 - voice m... |
@@ -167,31 +184,14 @@ Saved data cleared.
   | CALL    | Sunita Rao      | delivered | Ringing ***********4444 - voice m... |
   | SMS     | Sunita Rao      | delivered | Text delivered to ***********4444    |
   | EMAIL   | Sunita Rao      | delivered | Mail queued to sunita.rao@example... |
-  | CALL    | Aarav Sharma    | delivered | Ringing ***********3210 - voice m... |
-  | SMS     | Aarav Sharma    | delivered | Text delivered to ***********3210    |
-  | EMAIL   | Aarav Sharma    | delivered | Mail queued to aarav.sharma@examp... |
-  | CALL    | City Ambulance  | delivered | Ringing 102 - voice message played   |
-  | SMS     | City Ambulance  | delivered | Text delivered to 102                |
-  | CALL    | Meera Sharma    | delivered | Ringing ***********6780 - voice m... |
-  | SMS     | Meera Sharma    | failed    | Gateway timeout for ***********6780  |
-  | EMAIL   | Meera Sharma    | delivered | Mail queued to meera.sharma@examp... |
-  | CALL    | Dr. Neha Kapoor | delivered | Ringing ***********2121 - voice m... |
-  | SMS     | Dr. Neha Kapoor | delivered | Text delivered to ***********2121    |
-  | EMAIL   | Dr. Neha Kapoor | delivered | Mail queued to neha.kapoor@clinic... |
-  | CALL    | Rohan Verma     | delivered | Ringing ***********6655 - voice m... |
-  | SMS     | Rohan Verma     | delivered | Text delivered to ***********6655    |
-  | EMAIL   | Rohan Verma     | delivered | Mail queued to rohan.verma@exampl... |
-  | CALL    | Sunita Rao      | failed    | No answer on ***********4444         |
-  | SMS     | Sunita Rao      | delivered | Text delivered to ***********4444    |
-  | EMAIL   | Sunita Rao      | delivered | Mail queued to sunita.rao@example... |
   +---------+-----------------+-----------+--------------------------------------+
 
   Timeline
   ------------
-  > [13 Dec 22:13] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
-  > [13 Dec 22:13] Dispatching Critical alert to 6 contact(s)
-  > [13 Dec 22:13] Notification round finished: 15/17 delivered
-  > [13 Dec 22:13] Reminder round: 15/17 delivered
+  > [14 Dec 00:11] Alert created with Critical severity at Sector 14, Gurugram - Flat 402
+  > [14 Dec 00:11] Dispatching Critical alert to 6 contact(s)
+  > [14 Dec 00:11] Notification round finished: 16/17 delivered
+  > [14 Dec 00:11] Reminder round: 15/17 delivered
 
   Step 10: Dashboard with the severity x channel matrix
   ---------------------------------------------------------
@@ -207,7 +207,7 @@ Saved data cleared.
   | Resolved              |       1 |
   | Critical & open       |       1 |
   | Overdue               |       0 |
-  | Notification delivery |   88.9% |
+  | Notification delivery |   90.5% |
   | Avg acknowledgement   | 0.0 min |
   | In dispatch queue     |       1 |
   +-----------------------+---------+
@@ -236,7 +236,7 @@ Saved data cleared.
   +--------------+-------+-------+-------+-----------+
   |   Severity   | CALL  |  SMS  | EMAIL | Row total |
   +--------------+-------+-------+-------+-----------+
-  | CRITICAL     | 18/24 | 23/24 | 15/15 |        63 |
+  | CRITICAL     | 21/24 | 21/24 | 15/15 |        63 |
   | Column total |    24 |    24 |    15 |        63 |
   +--------------+-------+-------+-------+-----------+
 

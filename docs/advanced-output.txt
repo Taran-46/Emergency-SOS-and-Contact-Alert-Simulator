@@ -11,7 +11,7 @@
   [ok] Saved -> contacts=6 alerts=2 notifications=63
   [ok] Read back -> contacts=6 alerts=2
   [ok] Notifications re-attached -> 63
-  Round trip check: SOS-20261213-002 Critical Resolved at "Office parking lot, Cyber City"
+  Round trip check: SOS-20261214-002 Critical Resolved at "Office parking lot, Cyber City"
   Every value above went through a PreparedStatement with ? binding,
   so no user text is ever concatenated into SQL.
 
@@ -20,7 +20,7 @@
   Bounded queue, capacity 4, 2 producers x 6 tasks.
   [ok] Produced 12, consumed 12
   [ok] Peak occupancy 4/4 (bounded: it never exceeded capacity)
-  [ok] Producer blocks: 13   Consumer blocks: 1
+  [ok] Producer blocks: 12   Consumer blocks: 1
   Producers blocked only when the queue was full, consumers only when empty.
   close() calls notifyAll() so no thread is left waiting forever.
 
@@ -35,9 +35,9 @@
     SMS = 24
   
   Delivery rate per channel (averagingDouble):
-    CALL    75.0%
+    CALL    87.5%
     EMAIL  100.0%
-    SMS     95.8%
+    SMS     87.5%
   
   Distinct contacts per channel (mapping + toSet removes duplicates):
     CALL -> 6 distinct
@@ -47,7 +47,7 @@
   Severity summary: Critical=2
   Total attempts: 63
   Busiest channel: CALL
-  Recent ids (sorted + limit + joining): SOS-20261213-002, SOS-20261213-001
+  Recent ids (sorted + limit + joining): SOS-20261214-002, SOS-20261214-001
 
   Step 4: Generic paging with an Iterator
   -------------------------------------------
@@ -59,7 +59,7 @@
     asked for 99 -> Page 3 of 3 (items 5-6 of 6)
   
   Reversed walk with a ListIterator (forward is Iterator, backward is List):
-    Alert SOS-20261213-002 holds 29 deliveries.
+    Alert SOS-20261214-002 holds 29 deliveries.
     1. EMAIL -> Sunita Rao [Delivered]  index 27
     2. SMS -> Sunita Rao [Delivered]  index 26
     3. CALL -> Sunita Rao [Delivered]  index 25
@@ -70,9 +70,9 @@
   Step 5: Text export and re-import with StreamTokenizer
   ----------------------------------------------------------
 Exported 2 alert(s) and 63 notification(s) to data\alerts-export.txt
-  [ok] File written: data\alerts-export.txt (6994 bytes)
+  [ok] File written: data\alerts-export.txt (7055 bytes)
   [ok] Re-imported 2 alert(s) and 63 notification(s)
-  First record: SOS-20261213-002 Critical Resolved
+  First record: SOS-20261214-002 Critical Resolved
   Location preserved: "Office parking lot, Cyber City"
   Reader used FileReader + StreamTokenizer with '#' as the comment char,
   so a log can be annotated by hand and still import cleanly.

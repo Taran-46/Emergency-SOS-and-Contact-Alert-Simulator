@@ -10,7 +10,7 @@ import sos.model.SosAlert;
 import sos.notify.DeliveryMatrix;
 import sos.notify.DeliveryLog;
 import sos.notify.NotificationEngine;
-import sos.storage.DataStore;
+import sos.storage.Store;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -76,7 +76,7 @@ public class AlertService {
     private static final Comparator<Severity> URGENCY_ORDER =
             Comparator.comparingInt(Severity::getLevel).reversed();
 
-    private final DataStore store;
+    private final Store store;
     private final ContactService contacts;
     private final NotificationEngine engine;
 
@@ -85,7 +85,7 @@ public class AlertService {
     private PriorityQueue<SosAlert> dispatchQueue = new PriorityQueue<>(TRIAGE);
     private int daySequence = 1;
 
-    public AlertService(DataStore store, ContactService contacts, NotificationEngine engine) {
+    public AlertService(Store store, ContactService contacts, NotificationEngine engine) {
         this.store = store;
         this.contacts = contacts;
         this.engine = engine;

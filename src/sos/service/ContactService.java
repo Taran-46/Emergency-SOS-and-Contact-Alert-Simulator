@@ -2,7 +2,7 @@ package sos.service;
 
 import sos.exception.InvalidContactException;
 import sos.model.Contact;
-import sos.storage.DataStore;
+import sos.storage.Store;
 import sos.util.Text;
 
 import java.io.IOException;
@@ -27,12 +27,12 @@ import java.util.TreeSet;
  */
 public class ContactService {
 
-    private final DataStore store;
+    private final Store store;
     private final List<Contact> contacts = new ArrayList<>();
     private final Set<String> phoneIndex = new HashSet<>();
     private int nextNumber = 1;
 
-    public ContactService(DataStore store) {
+    public ContactService(Store store) {
         this.store = store;
     }
 

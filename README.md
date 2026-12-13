@@ -67,7 +67,7 @@ java -cp out sos.Main
 test.bat
 ```
 
-Runs 221 assertions. Exits with code 1 on failure, so it works in CI.
+Runs 231 assertions. Exits with code 1 on failure, so it works in CI.
 
 ### Database mode (`--jdbc`)
 
@@ -79,11 +79,22 @@ install, no port to open and no password to remember:
 run.bat --jdbc
 ```
 
-The database file is `data/sosdb.mv.db`. On the first `--jdbc` run the existing
-CSV files are imported; afterwards the database is the source of truth and the
-CSV files are kept in step with it. If the jar is missing or the database cannot
-be opened, the application prints why and falls back to CSV — persistence is
-never allowed to stop the simulator from starting.
+The database file is `data/sosdb.mv.db`. On the first `--jdbc` run, if the
+database is empty, the existing CSV files are imported into it once. After that
+the **database is the only writer**: every alert, contact and notification is
+saved straight to it, and the CSV files are left alone. Switching back to the
+default mode therefore goes back to the CSV files, unchanged — the two backends
+are independent, and each one is authoritative in its own mode.
+
+If the jar is missing, the database is locked, or a read fails, the application
+prints why and falls back to CSV — persistence is never allowed to stop the
+simulator from starting.
+
+The choice lives in one place. `Store` is the interface the services hold;
+`DataStore` implements it with CSV files and `JdbcBackedStore` implements it with
+JDBC, translating `SQLException` into `IOException` at that boundary. `Main`
+picks the implementation *before* the services are built, so neither the console
+nor the dashboard can tell which one is active.
 
 ### Browser dashboard (`--web`)
 
@@ -345,7 +356,7 @@ src/sos/
   Demo.java                  scripted walkthrough for --demo
   AdvancedDemo.java          JDBC, producer-consumer, streams and paging for --advanced
   RaceDemo.java              concurrency demonstration for --race
-  SelfTest.java              221 assertions, no JUnit
+  SelfTest.java              231 assertions, no JUnit
   exception/
     InvalidContactException.java   checked - bad user input
     AlertNotFoundException.java    unchecked - unknown id
@@ -373,7 +384,9 @@ src/sos/
     AlertService.java        PriorityQueue queue, HashMap index, TreeMap stats
     AlertAnalytics.java      read-only reporting built from Stream API pipelines
   storage/
+    Store.java               the persistence seam both backends implement
     DataStore.java           CSV load/save, finally-guarded atomic writes
+    JdbcBackedStore.java     adapts JdbcStore to Store, SQLException to IOException
     Csv.java                 quoting, escaping, multi-catch integer parsing
     TextExporter.java        FileWriter/FileReader + StreamTokenizer text log
     JdbcStore.java           JDBC persistence on embedded H2, PreparedStatement CRUD
@@ -512,6 +525,16 @@ Commas, quotes and newlines inside a field are quoted and escaped, so
   is a disaster. Embedded H2 is a real relational database with real SQL and real
   JDBC, needs no server and no password, and the code is portable to MySQL by
   changing only the JDBC URL and driver class name.
+- **How do you swap CSV for the database without touching the services?** The
+  services hold a `Store` interface, not a concrete class. `DataStore` implements
+  it with files, `JdbcBackedStore` with JDBC, and `Main` picks one before the
+  services are constructed. Adding a third backend would mean writing one class
+  and changing one line, with no change to the console, the dashboard or the
+  domain rules.
+- **Where does a save actually go in `--jdbc` mode?** To the database. The
+  services write through the store they were built with, so a change made during
+  a session is in `data/sosdb.mv.db` before the process exits, and the next
+  `--jdbc` run reads it back. The CSV files are not written in this mode.
 - **How does the dashboard talk to the Java code?** `WebServer` exposes a small
   JSON API through the JDK's `com.sun.net.httpserver`. The browser polls
   `GET /api/state` and posts form-encoded commands; there is no framework and no

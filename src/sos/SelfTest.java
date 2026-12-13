@@ -18,7 +18,9 @@ import sos.service.AlertAnalytics;
 import sos.service.AlertService;
 import sos.service.ContactService;
 import sos.storage.DataStore;
+import sos.storage.JdbcBackedStore;
 import sos.storage.JdbcStore;
+import sos.storage.Store;
 import sos.storage.TextExporter;
 import sos.util.Page;
 import sos.util.Text;
@@ -73,6 +75,7 @@ public final class SelfTest {
         testDeliveryQueue();
         testTextExport();
         testJdbc();
+        testJdbcBackedServices();
         testJsonEncoding();
         testWebApi();
 
@@ -944,10 +947,79 @@ public final class SelfTest {
         deleteTree(dir);
     }
 
+    private static void testJdbcBackedServices() throws Exception {
+        group("JDBC-backed services");
+        if (!JdbcStore.driverAvailable()) {
+            System.out.println("  SKIP  H2 driver not on the classpath (run test.bat)");
+            return;
+        }
+
+        Path dir = Paths.get("build", "selftest-jdbc-services").toAbsolutePath();
+        deleteTree(dir);
+        Files.createDirectories(dir);
+        String url = "jdbc:h2:" + dir.resolve("db").toString().replace('\\', '/');
+
+        JdbcStore db = new JdbcStore(url);
+        db.initialise();
+
+        // The services are built over the database through the Store interface,
+        // exactly the way Main does it for --jdbc.
+        Store store = new JdbcBackedStore(db);
+        ContactService contacts = new ContactService(store);
+        NotificationEngine engine = new NotificationEngine();
+        AlertService alerts = new AlertService(store, contacts, engine);
+
+        contacts.seedDefaults();
+        contacts.save();
+        check("a contact save through the service reaches the database", db.rowCounts()[0] > 0);
+
+        alerts.raise(Severity.CRITICAL, "Block D", "written from the service layer");
+        alerts.save();
+        check("an alert save through the service reaches the database", db.rowCounts()[1] == 1);
+        check("its notifications are stored as well", db.rowCounts()[2] > 0);
+
+        // The regression this group exists for. A brand new store has to see the
+        // rows the services wrote; before the store was injected, --jdbc only
+        // read at startup and every in-session save went to CSV instead.
+        JdbcStore reopened = new JdbcStore(url);
+        check("a reopened store sees the contacts written by the service",
+                reopened.loadContacts().size() == contacts.all().size());
+        check("a reopened store sees the alert written by the service",
+                reopened.loadAlerts().size() == 1);
+        check("the alert came back with its notifications",
+                reopened.loadAlerts().get(0).getNotifications().size() == db.rowCounts()[2]);
+
+        // Both backends satisfy the same interface, so the choice is invisible
+        // to everything above the storage layer.
+        Store csvBackend = new DataStore(dir.resolve("csv"));
+        csvBackend.saveContacts(contacts.all());
+        check("the same service calls work against the CSV backend",
+                csvBackend.loadContacts().size() == contacts.all().size());
+        csvBackend.saveAlerts(alerts.all());
+        check("alerts round-trip through the CSV backend too",
+                csvBackend.loadAlertsWithNotifications().size() == alerts.all().size());
+
+        // A failing database must arrive as IOException, never as a raw SQL type
+        // leaking into a caller that only knows about files.
+        Store broken = new JdbcBackedStore(new JdbcStore("jdbc:invalid:not-a-database"));
+        IOException failure = null;
+        try {
+            broken.loadContacts();
+        } catch (IOException expected) {
+            failure = expected;
+        } catch (RuntimeException leaked) {
+            failure = null;
+        }
+        check("a database failure arrives as IOException", failure != null);
+        check("the SQL cause is kept for diagnosis",
+                failure != null && failure.getCause() instanceof java.sql.SQLException);
+
+        deleteTree(dir);
+    }
+
     // ---------------------------------------------------------------- helpers
 
-    private static void testJsonEncoding() {
-        group("JSON encoding");
+    private static void testJsonEncoding() {        group("JSON encoding");
 
         java.util.Map<String, Object> ordered = new java.util.LinkedHashMap<>();
         ordered.put("ok", Boolean.TRUE);

@@ -234,6 +234,18 @@ Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
   PASS  bound parameter is stored as data, not executed as SQL
   PASS  the table still exists after the injection attempt
 
+== JDBC-backed services ==
+  PASS  a contact save through the service reaches the database
+  PASS  an alert save through the service reaches the database
+  PASS  its notifications are stored as well
+  PASS  a reopened store sees the contacts written by the service
+  PASS  a reopened store sees the alert written by the service
+  PASS  the alert came back with its notifications
+  PASS  the same service calls work against the CSV backend
+  PASS  alerts round-trip through the CSV backend too
+  PASS  a database failure arrives as IOException
+  PASS  the SQL cause is kept for diagnosis
+
 == JSON encoding ==
   PASS  object keys are quoted
   PASS  booleans are bare
@@ -289,9 +301,10 @@ Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
   wait/notify producer-consumer           11
   java.io text export                     13
   JDBC persistence                        17
+  JDBC-backed services                    10
   JSON encoding                           12
   Web dashboard API                       16
   ----------------------------------------------------
-  total                                  221
+  total                                  231
 
-passed: 221   failed: 0
+passed: 231   failed: 0
