@@ -39,6 +39,10 @@ public final class SelfTest {
     private static int passed;
     private static int failed;
 
+    /** Per-group tallies, in the order the groups are declared. */
+    private static final Map<String, int[]> groups = new java.util.LinkedHashMap<>();
+    private static String currentGroup = "(ungrouped)";
+
     public static void main(String[] args) throws Exception {
         Path dir = Paths.get("build", "selftest-data");
         deleteTree(dir);
@@ -65,6 +69,18 @@ public final class SelfTest {
         testJdbc();
 
         System.out.println();
+        System.out.println("  " + "-".repeat(52));
+        System.out.println("  " + String.format("%-38s%s", "area", "assertions"));
+        System.out.println("  " + "-".repeat(52));
+        for (Map.Entry<String, int[]> entry : groups.entrySet()) {
+            int[] tally = entry.getValue();
+            String mark = tally[1] == 0 ? "" : "   <-- " + tally[1] + " FAILED";
+            System.out.println("  " + String.format("%-38s%4d", entry.getKey(),
+                    tally[0] + tally[1]) + mark);
+        }
+        System.out.println("  " + "-".repeat(52));
+        System.out.println("  " + String.format("%-38s%4d", "total", passed + failed));
+        System.out.println();
         System.out.println("passed: " + passed + "   failed: " + failed);
         if (failed > 0) {
             System.exit(1);
@@ -73,7 +89,16 @@ public final class SelfTest {
 
     // ------------------------------------------------------------------ tests
 
+    /** Starts a named group, so the summary can report assertions per area. */
+    private static void group(String name) {
+        currentGroup = name;
+        groups.computeIfAbsent(name, key -> new int[2]);
+        System.out.println();
+        System.out.println("== " + name + " ==");
+    }
+
     private static void testValidation() {
+        group("Validation");
         check("phone accepts 10 digits", Text.isValidPhone("9876543210"));
         check("phone accepts +country code", Text.isValidPhone("+91 98765 43210"));
         check("phone accepts short emergency code", Text.isValidPhone("102"));
@@ -89,6 +114,7 @@ public final class SelfTest {
      * new are not, and intern() moves a value back into the pool.
      */
     private static void testStringSemantics() {
+        group("String pool and immutability");
         String literalA = "SOS";
         String literalB = "SOS";
         String built = new String("SOS");
@@ -107,6 +133,7 @@ public final class SelfTest {
     }
 
     private static void testContactRules() throws Exception {
+        group("Contact rules and collections");
         Path dir = Paths.get("build", "selftest-contacts");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -144,6 +171,7 @@ public final class SelfTest {
     }
 
     private static void testCustomExceptions() throws Exception {
+        group("Custom exceptions");
         Path dir = Paths.get("build", "selftest-exceptions");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -199,6 +227,7 @@ public final class SelfTest {
     }
 
     private static void testNotifierPolymorphism() {
+        group("Polymorphic routing");
         NotificationEngine engine = new NotificationEngine();
         check("three channels are registered", engine.registered().size() == 3);
 
@@ -242,6 +271,7 @@ public final class SelfTest {
     }
 
     private static void testAlertLifecycle() throws Exception {
+        group("Alert lifecycle");
         Path dir = Paths.get("build", "selftest-life");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -276,6 +306,7 @@ public final class SelfTest {
     }
 
     private static void testPriorityQueueOrdering() throws Exception {
+        group("PriorityQueue ordering");
         Path dir = Paths.get("build", "selftest-pq");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -315,6 +346,7 @@ public final class SelfTest {
     }
 
     private static void testHashMapLookup() throws Exception {
+        group("HashMap lookup");
         Path dir = Paths.get("build", "selftest-hash");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -339,6 +371,7 @@ public final class SelfTest {
     }
 
     private static void testTreeMapOrdering() throws Exception {
+        group("TreeMap ordering");
         Path dir = Paths.get("build", "selftest-tree");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -364,6 +397,7 @@ public final class SelfTest {
     }
 
     private static void testDeliveryMatrix() throws Exception {
+        group("Delivery matrix (int[][])");
         Path dir = Paths.get("build", "selftest-matrix");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -404,6 +438,7 @@ public final class SelfTest {
     }
 
     private static void testPersistenceRoundTrip(Path dir) throws Exception {
+        group("CSV persistence round trip");
         deleteTree(dir);
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -437,6 +472,7 @@ public final class SelfTest {
     }
 
     private static void testEscalationCeiling() {
+        group("Severity escalation");
         SosAlert alert = new SosAlert("SOS-TEST-001", Severity.LOW, "here", "x", null);
         check("low escalates to medium", alert.escalate() && alert.getSeverity() == Severity.MEDIUM);
         check("medium escalates to high", alert.escalate() && alert.getSeverity() == Severity.HIGH);
@@ -447,6 +483,7 @@ public final class SelfTest {
     }
 
     private static void testEmptyContactList() throws Exception {
+        group("Empty contact list");
         Path dir = Paths.get("build", "selftest-empty");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -483,6 +520,7 @@ public final class SelfTest {
      * for "does not exceed the maximum", because a race may not always trigger.
      */
     private static void testDeliveryLogConcurrency() throws InterruptedException {
+        group("Concurrency and the race fix");
         final int threads = 8;
         final int perThread = 500;
 
@@ -521,6 +559,7 @@ public final class SelfTest {
     }
 
     private static void testOverdueWatcher() throws Exception {
+        group("Overdue watcher (daemon thread)");
         Path dir = Paths.get("build", "selftest-watch");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -560,6 +599,7 @@ public final class SelfTest {
      * accessors.
      */
     private static void testPaging() {
+        group("Page<T> generics and iterators");
         List<String> items = List.of("a", "b", "c", "d", "e");
 
         Page<String> first = Page.of(items, 1, 2);
@@ -616,6 +656,7 @@ public final class SelfTest {
 
     /** {@code AlertAnalytics}: stream pipelines and collector behaviour. */
     private static void testStreamAnalytics() throws Exception {
+        group("Stream API analytics");
         Path dir = Paths.get("build", "selftest-streams");
         DataStore store = new DataStore(dir);
         ContactService contacts = new ContactService(store);
@@ -692,6 +733,7 @@ public final class SelfTest {
      * and no thread may be left blocked after {@code close()}.
      */
     private static void testDeliveryQueue() throws Exception {
+        group("wait/notify producer-consumer");
         boolean rejectedCapacity = false;
         try {
             new DeliveryQueue(0);
@@ -774,6 +816,7 @@ public final class SelfTest {
 
     /** {@code TextExporter}: java.io round trip through FileWriter/StreamTokenizer. */
     private static void testTextExport() throws Exception {
+        group("java.io text export");
         Path dir = Paths.get("build", "selftest-text");
         Files.createDirectories(dir);
         java.io.File file = dir.resolve("alerts.txt").toFile();
@@ -827,6 +870,7 @@ public final class SelfTest {
 
     /** {@code JdbcStore}: real SQL through JDBC against an embedded H2 database. */
     private static void testJdbc() throws Exception {
+        group("JDBC persistence");
         if (!JdbcStore.driverAvailable()) {
             System.out.println("  SKIP  H2 driver not on the classpath (run test.bat)");
             return;
@@ -895,11 +939,14 @@ public final class SelfTest {
     // ---------------------------------------------------------------- helpers
 
     private static void check(String name, boolean condition) {
+        int[] tally = groups.computeIfAbsent(currentGroup, key -> new int[2]);
         if (condition) {
             passed++;
+            tally[0]++;
             System.out.println("  PASS  " + name);
         } else {
             failed++;
+            tally[1]++;
             System.out.println("  FAIL  " + name);
         }
     }
