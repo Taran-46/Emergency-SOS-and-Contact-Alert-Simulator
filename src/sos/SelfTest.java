@@ -22,8 +22,14 @@ import sos.storage.JdbcStore;
 import sos.storage.TextExporter;
 import sos.util.Page;
 import sos.util.Text;
+import sos.web.Json;
+import sos.web.WebServer;
 
 import java.io.IOException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -67,6 +73,8 @@ public final class SelfTest {
         testDeliveryQueue();
         testTextExport();
         testJdbc();
+        testJsonEncoding();
+        testWebApi();
 
         System.out.println();
         System.out.println("  " + "-".repeat(52));
@@ -937,6 +945,112 @@ public final class SelfTest {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private static void testJsonEncoding() {
+        group("JSON encoding");
+
+        java.util.Map<String, Object> ordered = new java.util.LinkedHashMap<>();
+        ordered.put("ok", Boolean.TRUE);
+        ordered.put("count", Integer.valueOf(3));
+        ordered.put("text", "plain");
+        check("object keys are quoted", Json.write(ordered).equals("{\"ok\":true,\"count\":3,\"text\":\"plain\"}"));
+        check("booleans are bare", Json.write(ordered).contains("\"ok\":true"));
+        check("quotes are escaped", Json.write("say \"hi\"").equals("\"say \\\"hi\\\"\""));
+        check("backslashes are escaped", Json.write("a\\b").equals("\"a\\\\b\""));
+        check("newlines become the \\n escape", Json.write("a\nb").equals("\"a\\nb\""));
+        check("control characters become \\u escapes", Json.write("\u0001").equals("\"\\u0001\""));
+        check("null is written as null", Json.write(null).equals("null"));
+        check("lists become arrays", Json.write(List.of(1, 2, 3)).equals("[1,2,3]"));
+        check("whole doubles lose the trailing .0", Json.write(Double.valueOf(5.0)).equals("5"));
+        check("fractional doubles keep their value", Json.write(Double.valueOf(93.5)).equals("93.5"));
+        check("non-finite doubles become null", Json.write(Double.NaN).equals("null"));
+        check("nested maps and lists serialise", Json.write(Map.of("a", List.of(Map.of("b", 1))))
+                .equals("{\"a\":[{\"b\":1}]}"));
+    }
+
+    private static void testWebApi() throws Exception {
+        group("Web dashboard API");
+
+        Path dir = Paths.get("build", "selftest-web");
+        deleteTree(dir);
+        DataStore store = new DataStore(dir);
+        ContactService contacts = new ContactService(store);
+        NotificationEngine engine = new NotificationEngine();
+        AlertService alerts = new AlertService(store, contacts, engine);
+        contacts.add("Web Tester", "+91 90000 12345", "web@example.com", "Friend", 1);
+
+        WebServer server = new WebServer(contacts, alerts, Paths.get("web"));
+        int port = server.start(0);
+        String base = "http://127.0.0.1:" + port;
+        HttpClient client = HttpClient.newHttpClient();
+
+        try {
+            HttpResponse<String> state = httpGet(client, base + "/api/state");
+            check("state returns 200", state.statusCode() == 200);
+            check("state carries the contacts array", state.body().contains("\"contacts\""));
+            check("state starts with an empty queue", state.body().contains("\"queue\":[]"));
+
+            HttpResponse<String> created = httpPost(client, base + "/api/alerts",
+                    "severity=Critical&location=Web%20Test%20Bay&description=From%20a%20test");
+            check("raising an alert returns 201", created.statusCode() == 201);
+            check("raising an alert returns an id", created.body().contains("SOS-"));
+
+            state = httpGet(client, base + "/api/state");
+            check("the new alert appears in the queue", state.body().contains("Web Test Bay"));
+            check("the alert is stored at the requested severity", state.body().contains("\"severity\":\"Critical\""));
+
+            String id = extractId(created.body());
+            HttpResponse<String> ack = httpPost(client, base + "/api/alerts/" + id + "/ack", "who=Test");
+            check("acknowledging returns 200", ack.statusCode() == 200);
+            check("acknowledging reports a change", ack.body().contains("\"changed\":true"));
+            check("acknowledging moves the status", ack.body().contains("ACKNOWLEDGED"));
+
+            HttpResponse<String> missing = httpPost(client, base + "/api/alerts/SOS-00000000-999/ack", "");
+            check("an unknown id returns 404", missing.statusCode() == 404);
+            check("the 404 body is JSON", missing.body().contains("\"error\""));
+
+            HttpResponse<String> badSeverity = httpPost(client, base + "/api/alerts", "severity=Nope&location=X");
+            check("an unknown severity returns 400", badSeverity.statusCode() == 400);
+
+            HttpResponse<String> blankLocation = httpPost(client, base + "/api/alerts", "severity=Low&location=%20");
+            check("a blank location is rejected", blankLocation.statusCode() == 400);
+
+            HttpResponse<String> page = httpGet(client, base + "/");
+            check("the dashboard page is served", page.statusCode() == 200
+                    && page.body().contains("Triage queue"));
+
+            HttpResponse<String> traversal = httpGet(client, base + "/../src/sos/Main.java");
+            check("path traversal is refused",
+                    traversal.statusCode() == 403 || traversal.statusCode() == 404);
+        } finally {
+            server.close();
+        }
+
+        deleteTree(dir);
+    }
+
+    private static HttpResponse<String> httpGet(HttpClient client, String url) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create(url)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static HttpResponse<String> httpPost(HttpClient client, String url, String form) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create(url))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(form))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String extractId(String json) {
+        int start = json.indexOf("\"id\":\"");
+        if (start < 0) {
+            return "";
+        }
+        start += 6;
+        int end = json.indexOf('"', start);
+        return end < 0 ? "" : json.substring(start, end);
+    }
 
     private static void check(String name, boolean condition) {
         int[] tally = groups.computeIfAbsent(currentGroup, key -> new int[2]);

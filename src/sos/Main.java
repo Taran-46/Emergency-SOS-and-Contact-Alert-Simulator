@@ -14,8 +14,12 @@ import sos.ui.Menu;
 import sos.ui.Renderer;
 import sos.util.Console;
 import sos.util.Style;
+import sos.web.WebServer;
 
+import java.awt.Desktop;
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
@@ -27,6 +31,7 @@ import java.util.List;
  *   java -cp out sos.Main --demo       scripted walkthrough, then exit
  *   java -cp out sos.Main --advanced   JDBC, producer-consumer, streams, paging
  *   java -cp out sos.Main --race       concurrency demonstration (race + fix)
+ *   java -cp out sos.Main --web        browser dashboard on http://127.0.0.1:8080
  *   java -cp out sos.Main --jdbc       persist to the H2 database instead of CSV
  *   java -cp out sos.Main --reset      wipe saved data first
  *   java -cp out sos.Main --no-color   disable ANSI colour
@@ -39,9 +44,11 @@ public class Main {
         boolean race = false;
         boolean advanced = false;
         boolean jdbc = false;
+        boolean web = false;
+        int webPort = 8080;
 
-        for (String arg : args) {
-            switch (arg.toLowerCase()) {
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i].toLowerCase()) {
                 case "--demo":
                     demo = true;
                     break;
@@ -54,6 +61,21 @@ public class Main {
                 case "--jdbc":
                     jdbc = true;
                     break;
+                case "--web":
+                    web = true;
+                    break;
+                case "--port":
+                    if (i + 1 >= args.length) {
+                        System.out.println("--port needs a number, for example --port 9000");
+                        return;
+                    }
+                    try {
+                        webPort = Integer.parseInt(args[++i]);
+                    } catch (NumberFormatException notANumber) {
+                        System.out.println("--port needs a number, for example --port 9000");
+                        return;
+                    }
+                    break;
                 case "--reset":
                     reset = true;
                     break;
@@ -61,9 +83,10 @@ public class Main {
                     System.setProperty("sos.color", "false");
                     break;
                 default:
-                    System.out.println("Unknown option: " + arg);
+                    System.out.println("Unknown option: " + args[i]);
                     System.out.println("Usage: java -cp out sos.Main "
-                            + "[--demo] [--advanced] [--race] [--jdbc] [--reset] [--no-color]");
+                            + "[--demo] [--advanced] [--race] [--web [--port N]] "
+                            + "[--jdbc] [--reset] [--no-color]");
                     return;
             }
         }
@@ -131,8 +154,59 @@ public class Main {
             return;
         }
 
+        if (web) {
+            runDashboard(contacts, alerts, webPort);
+            return;
+        }
+
         startOverdueWatcher(alerts, out);
         new Menu(new Console(), out, contacts, alerts, saveHook).run();
+    }
+
+    /**
+     * Starts the browser dashboard and blocks until the process is stopped.
+     *
+     * <p>The console watcher is deliberately not started here: the dashboard
+     * derives "overdue" from each alert's own window, so a second thread reading
+     * the service lists would add a race without adding a feature.
+     */
+    private static void runDashboard(ContactService contacts, AlertService alerts, int preferredPort) {
+        Path webRoot = Paths.get("web");
+        if (!Files.isDirectory(webRoot)) {
+            System.out.println(Style.yellow("The web/ folder is missing next to this program."));
+            System.out.println("Expected: " + webRoot.toAbsolutePath());
+            return;
+        }
+
+        WebServer server = new WebServer(contacts, alerts, webRoot);
+        try {
+            int port = server.start(preferredPort);
+            Runtime.getRuntime().addShutdownHook(new Thread(server::close, "web-shutdown"));
+
+            String url = "http://127.0.0.1:" + port + "/";
+            System.out.println();
+            System.out.println(Style.green("Dashboard running at " + url));
+            System.out.println("Press Ctrl+C to stop the server.");
+            openBrowser(url);
+            server.await();
+        } catch (IOException failure) {
+            System.out.println(Style.red("Could not start the web server: " + failure.getMessage()));
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } finally {
+            server.close();
+        }
+    }
+
+    /** Best effort: a headless machine still gets the printed URL. */
+    private static void openBrowser(String url) {
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                Desktop.getDesktop().browse(URI.create(url));
+            }
+        } catch (Exception ignored) {
+            // no desktop, no problem - the URL above is enough
+        }
     }
 
     /**
