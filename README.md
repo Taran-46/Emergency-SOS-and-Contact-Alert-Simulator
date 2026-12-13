@@ -7,7 +7,9 @@ serves the most critical open alert first.
 
 No external libraries, no build tool and no server: `javac` and the JDK are
 enough. Data is stored in three CSV files under `data/`, with an optional
-embedded-database mode (`--jdbc`) that needs no installation.
+embedded-database mode (`--jdbc`) that needs no installation. A browser
+dashboard (`--web`) is served by the JDK's own HTTP server, so the front end
+adds no dependency either.
 
 ---
 
@@ -19,6 +21,7 @@ embedded-database mode (`--jdbc`) that needs no installation.
 | Libraries | none - JDK only. `lib/h2.jar` is used only for the optional `--jdbc` mode |
 | Build | plain `javac`, or `run.bat` / `run.sh` |
 | Storage | CSV files in `data/`, or an embedded H2 database with `--jdbc` |
+| Front end | console menu, or a browser dashboard with `--web` |
 
 ---
 
@@ -52,6 +55,8 @@ java -cp out sos.Main
 | `--demo` | Scripted 10-step walkthrough, then exits. Best for a viva. |
 | `--advanced` | JDBC, producer-consumer, streams and paging walkthrough |
 | `--race` | Concurrency demo: shows a race condition, then the fix |
+| `--web` | Browser dashboard on `http://127.0.0.1:8080` |
+| `--port N` | Use a different port for `--web` |
 | `--jdbc` | Persist to the embedded H2 database instead of CSV |
 | `--reset` | Delete saved data before starting |
 | `--no-color` | Disable ANSI colours (for logs or old terminals) |
@@ -62,7 +67,7 @@ java -cp out sos.Main
 test.bat
 ```
 
-Runs 193 assertions. Exits with code 1 on failure, so it works in CI.
+Runs 221 assertions. Exits with code 1 on failure, so it works in CI.
 
 ### Database mode (`--jdbc`)
 
@@ -79,6 +84,41 @@ CSV files are imported; afterwards the database is the source of truth and the
 CSV files are kept in step with it. If the jar is missing or the database cannot
 be opened, the application prints why and falls back to CSV — persistence is
 never allowed to stop the simulator from starting.
+
+### Browser dashboard (`--web`)
+
+The same service layer has a second front end:
+
+```bat
+run.bat --web
+```
+
+It opens `http://127.0.0.1:8080` and shows the triage queue, the contact roster,
+the delivery matrix and the history. Acknowledge, escalate, resolve and raise
+all work from the page.
+
+![The dashboard](docs/dashboard.png)
+
+The server is `com.sun.net.httpserver`, which ships with the JDK, bound to the
+**loopback address only** — the dashboard is never reachable from the network.
+The front end is three hand-written files (`web/index.html`, `web/styles.css`,
+`web/app.js`) with no framework and no build step. The browser polls
+`GET /api/state` every 2.5 seconds and posts form-encoded commands back:
+
+| Endpoint | Method | Does |
+|---|---|---|
+| `/api/state` | GET | The whole board as JSON: stats, queue, history, contacts, matrix |
+| `/api/alerts` | POST | Raise an alert (`severity`, `location`, `description`) |
+| `/api/alerts/{id}/ack` | POST | Acknowledge |
+| `/api/alerts/{id}/escalate` | POST | Raise severity one step |
+| `/api/alerts/{id}/resolve` | POST | Resolve with a note |
+| `/api/contacts/{id}/toggle` | POST | Pause or resume a contact |
+
+Two details worth raising in a viva. **Thread safety:** the handlers run on a
+pool, but the services were written for a single-threaded console, so every
+read and write passes through one monitor. **No JSON library:** `Json` writes
+the responses by hand, and requests arrive form-encoded, which the JDK already
+knows how to decode, so there is no parser to get wrong.
 
 ---
 
@@ -289,17 +329,22 @@ So a `LOW` alert raised after a `CRITICAL` one still sits below it in the heap.
 ```
 docs/
   ProjectReport.docx         project report (Word): cover, chapters, appendices
-  Presentation.pptx          project presentation (16 slides)
+  Presentation.pptx          project presentation (17 slides)
+  dashboard.png              screenshot of the browser dashboard
   demo-output.txt            captured output of --demo
   advanced-output.txt        captured output of --advanced
   race-output.txt            captured output of --race
   test-output.txt            captured output of test.bat
+web/
+  index.html                 the dashboard markup
+  styles.css                 the design system, hand written
+  app.js                     polling, rendering and the four actions
 src/sos/
   Main.java                  entry point, argument parsing, wiring, watcher startup
   Demo.java                  scripted walkthrough for --demo
   AdvancedDemo.java          JDBC, producer-consumer, streams and paging for --advanced
   RaceDemo.java              concurrency demonstration for --race
-  SelfTest.java              193 assertions, no JUnit
+  SelfTest.java              221 assertions, no JUnit
   exception/
     InvalidContactException.java   checked - bad user input
     AlertNotFoundException.java    unchecked - unknown id
@@ -339,6 +384,10 @@ src/sos/
     Table.java               aligned console tables
     Text.java                formatting, phone/email validation
     Style.java               optional ANSI colour
+    Page.java                generic paging type
+  web/
+    Json.java                minimal JSON serialiser, no library
+    WebServer.java           HttpServer, static files and the JSON API
 data/
   contacts.csv               created on first run
   alerts.csv
@@ -462,6 +511,22 @@ Commas, quotes and newlines inside a field are quoted and escaped, so
   is a disaster. Embedded H2 is a real relational database with real SQL and real
   JDBC, needs no server and no password, and the code is portable to MySQL by
   changing only the JDBC URL and driver class name.
+- **How does the dashboard talk to the Java code?** `WebServer` exposes a small
+  JSON API through the JDK's `com.sun.net.httpserver`. The browser polls
+  `GET /api/state` and posts form-encoded commands; there is no framework and no
+  separate back end.
+- **The services are not thread-safe. Why does the server work?** Because
+  `WebServer` serialises every service access on one monitor. The console
+  assumed a single thread, so the server restores that assumption instead of
+  rewriting the services for concurrency.
+- **Why form-encoded requests rather than JSON bodies?** The JDK can decode
+  `application/x-www-form-urlencoded` without help, so the project needs a JSON
+  *writer* (30 lines) but no JSON *parser*. Fewer moving parts is the whole
+  point of the no-dependency rule.
+- **Is the dashboard reachable from another machine?** No. The server binds to
+  `InetAddress.getLoopbackAddress()`, so it answers on `127.0.0.1` only. Static
+  paths are also normalised and checked against `web/`, so `../` cannot escape
+  the directory.
 
 ---
 

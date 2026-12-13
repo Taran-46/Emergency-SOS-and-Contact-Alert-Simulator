@@ -20,7 +20,7 @@
   Bounded queue, capacity 4, 2 producers x 6 tasks.
   [ok] Produced 12, consumed 12
   [ok] Peak occupancy 4/4 (bounded: it never exceeded capacity)
-  [ok] Producer blocks: 8   Consumer blocks: 1
+  [ok] Producer blocks: 13   Consumer blocks: 1
   Producers blocked only when the queue was full, consumers only when empty.
   close() calls notifyAll() so no thread is left waiting forever.
 
@@ -35,8 +35,8 @@
     SMS = 24
   
   Delivery rate per channel (averagingDouble):
-    CALL    83.3%
-    EMAIL   86.7%
+    CALL    75.0%
+    EMAIL  100.0%
     SMS     95.8%
   
   Distinct contacts per channel (mapping + toSet removes duplicates):
@@ -70,7 +70,7 @@
   Step 5: Text export and re-import with StreamTokenizer
   ----------------------------------------------------------
 Exported 2 alert(s) and 63 notification(s) to data\alerts-export.txt
-  [ok] File written: data\alerts-export.txt (7031 bytes)
+  [ok] File written: data\alerts-export.txt (6994 bytes)
   [ok] Re-imported 2 alert(s) and 63 notification(s)
   First record: SOS-20261213-002 Critical Resolved
   Location preserved: "Office parking lot, Cyber City"

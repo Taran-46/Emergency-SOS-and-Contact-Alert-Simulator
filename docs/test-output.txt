@@ -234,6 +234,38 @@ Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
   PASS  bound parameter is stored as data, not executed as SQL
   PASS  the table still exists after the injection attempt
 
+== JSON encoding ==
+  PASS  object keys are quoted
+  PASS  booleans are bare
+  PASS  quotes are escaped
+  PASS  backslashes are escaped
+  PASS  newlines become the \n escape
+  PASS  control characters become \u escapes
+  PASS  null is written as null
+  PASS  lists become arrays
+  PASS  whole doubles lose the trailing .0
+  PASS  fractional doubles keep their value
+  PASS  non-finite doubles become null
+  PASS  nested maps and lists serialise
+
+== Web dashboard API ==
+  PASS  state returns 200
+  PASS  state carries the contacts array
+  PASS  state starts with an empty queue
+  PASS  raising an alert returns 201
+  PASS  raising an alert returns an id
+  PASS  the new alert appears in the queue
+  PASS  the alert is stored at the requested severity
+  PASS  acknowledging returns 200
+  PASS  acknowledging reports a change
+  PASS  acknowledging moves the status
+  PASS  an unknown id returns 404
+  PASS  the 404 body is JSON
+  PASS  an unknown severity returns 400
+  PASS  a blank location is rejected
+  PASS  the dashboard page is served
+  PASS  path traversal is refused
+
   ----------------------------------------------------
   area                                  assertions
   ----------------------------------------------------
@@ -257,7 +289,9 @@ Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
   wait/notify producer-consumer           11
   java.io text export                     13
   JDBC persistence                        17
+  JSON encoding                           12
+  Web dashboard API                       16
   ----------------------------------------------------
-  total                                  193
+  total                                  221
 
-passed: 193   failed: 0
+passed: 221   failed: 0
