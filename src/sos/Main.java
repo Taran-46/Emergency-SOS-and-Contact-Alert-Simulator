@@ -204,7 +204,8 @@ public class Main {
 
             String url = "http://127.0.0.1:" + port + "/";
             System.out.println();
-            System.out.println(Style.green("Dashboard running at " + url));
+            System.out.println(Style.green("Operator dashboard  " + url));
+            System.out.println(Style.green("Patient view        " + url + "sos.html"));
             System.out.println("Press Ctrl+C to stop the server.");
             openBrowser(url);
             server.await();

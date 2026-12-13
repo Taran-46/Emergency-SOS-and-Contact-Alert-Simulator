@@ -305,6 +305,13 @@ button, input, textarea { font: inherit; color: inherit; }
 .btn:hover { background: #161d24; border-color: var(--line-3); }
 .btn:active { transform: translateY(.5px); }
 
+/* the same shape works as a link, which is how the patient view is reached */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .btn-primary {
   background: var(--red);
   border-color: var(--red);
@@ -1037,4 +1044,366 @@ fieldset.field { border: 0; padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+/* =========================================================== PATIENT VIEW
+   The person in distress is not an operator. This screen has one job: send an
+   alert with the fewest possible decisions, then say what happened. Large
+   targets, one accent colour, and nothing that competes with the send button.
+   ========================================================================= */
+
+.patient-body {
+  background:
+    radial-gradient(1200px 520px at 50% -10%, #180c0d 0%, rgba(7, 8, 10, 0) 60%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+.patient {
+  width: min(560px, calc(100vw - 28px));
+  margin: 0 auto;
+  padding: 40px 0 56px;
+}
+
+.patient-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.brand-glyph-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.brand-glyph-lg::before { width: 20px; height: 3px; }
+.brand-glyph-lg::after  { width: 3px; height: 20px; }
+
+.patient-head h1 {
+  margin: 4px 0 0;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  line-height: 1.1;
+}
+
+.patient-view { display: block; }
+.patient-view[hidden] { display: none; }
+
+.patient-lede {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.patient-field {
+  display: block;
+  margin: 0 0 18px;
+  border: 0;
+  padding: 0;
+}
+
+.patient-field > span,
+.patient-field > legend {
+  display: block;
+  margin-bottom: 9px;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.patient-field input[type="text"],
+.patient-field textarea {
+  width: 100%;
+  padding: 14px 15px;
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  background: #080b0e;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.patient-field input::placeholder,
+.patient-field textarea::placeholder { color: #4c5862; }
+
+.patient-field input[type="text"]:focus,
+.patient-field textarea:focus {
+  outline: none;
+  border-color: rgba(229, 72, 77, .55);
+  box-shadow: 0 0 0 3px rgba(229, 72, 77, .12);
+}
+
+.patient-field textarea { resize: vertical; min-height: 74px; }
+
+.patient-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* four large urgency choices, colour-coded by the shared severity tokens */
+.sos-sev {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.sos-sev-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 15px 16px 14px 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+
+.sos-sev-opt::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sev);
+  opacity: .55;
+  transition: opacity .15s ease;
+}
+
+.sos-sev-opt input { position: absolute; opacity: 0; pointer-events: none; }
+
+.sos-sev-opt:hover { border-color: var(--line-3); }
+
+.sos-sev-opt:has(input:checked) {
+  border-color: var(--sev);
+  background: color-mix(in srgb, var(--sev) 12%, var(--panel));
+}
+
+.sos-sev-opt:has(input:checked)::before { opacity: 1; }
+
+.sos-sev-opt:has(input:focus-visible) { outline: 2px solid rgba(229, 72, 77, .65); outline-offset: 2px; }
+
+.sos-sev-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--sev);
+}
+
+.sos-sev-hint {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+/* the one action that matters */
+.sos-send,
+.sos-safe {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 20px 22px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: center;
+  transition: background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+
+.sos-send {
+  background: var(--red);
+  border-color: #f05257;
+  box-shadow: 0 10px 30px rgba(229, 72, 77, .22);
+}
+
+.sos-send:hover { background: #f05257; }
+.sos-send:disabled { opacity: .55; cursor: default; box-shadow: none; }
+
+.sos-send-label {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  color: #fff;
+}
+
+.sos-send-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .78);
+}
+
+.sos-safe {
+  margin-top: 22px;
+  background: rgba(62, 207, 142, .1);
+  border-color: rgba(62, 207, 142, .38);
+  box-shadow: none;
+}
+
+.sos-safe:hover { background: rgba(62, 207, 142, .16); }
+.sos-safe:disabled { opacity: .5; cursor: default; }
+.sos-safe .sos-send-label { color: var(--green); }
+.sos-safe .sos-send-sub { color: rgba(62, 207, 142, .72); }
+
+.patient-foot {
+  margin: 22px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.patient-foot a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--line-2); }
+.patient-foot a:hover { color: var(--ink); }
+
+/* ------------------------------------------------------------- status view */
+.sos-banner {
+  padding: 18px 20px;
+  border: 1px solid rgba(229, 72, 77, .38);
+  border-radius: 14px;
+  background: rgba(229, 72, 77, .09);
+}
+
+.sos-banner.is-acknowledged {
+  border-color: rgba(106, 165, 232, .42);
+  background: rgba(106, 165, 232, .09);
+}
+
+.sos-banner.is-resolved {
+  border-color: rgba(62, 207, 142, .38);
+  background: rgba(62, 207, 142, .09);
+}
+
+.sos-banner-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  color: var(--ink);
+}
+
+.sos-banner-sub {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.sos-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 16px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.sos-facts > div {
+  padding: 12px 14px;
+  background: var(--panel);
+}
+
+.sos-facts dt {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sos-facts dd {
+  margin: 5px 0 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sos-section {
+  margin: 26px 0 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sos-summary {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.sos-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sos-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.sos-item:last-child { border-bottom: 0; }
+
+.sos-item .dot { width: 7px; height: 7px; background: var(--ink-3); }
+.sos-item .dot.is-ok { background: var(--green); }
+.sos-item .dot.is-bad { background: var(--red); }
+
+.sos-who {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sos-how {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.sos-empty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .patient { padding-top: 26px; }
+  .patient-head h1 { font-size: 23px; }
+  .sos-sev { grid-template-columns: 1fr; }
+  .sos-facts { grid-template-columns: 1fr; }
 }

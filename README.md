@@ -112,9 +112,10 @@ all work from the page.
 
 The server is `com.sun.net.httpserver`, which ships with the JDK, bound to the
 **loopback address only** — the dashboard is never reachable from the network.
-The front end is three hand-written files (`web/index.html`, `web/styles.css`,
-`web/app.js`) with no framework and no build step. The browser polls
-`GET /api/state` every 2.5 seconds and posts form-encoded commands back:
+The front end is five hand-written files (`web/index.html`, `web/app.js`,
+`web/sos.html`, `web/sos.js`, `web/styles.css`) with no framework and no build
+step. The browser polls `GET /api/state` every 2.5 seconds and posts
+form-encoded commands back:
 
 | Endpoint | Method | Does |
 |---|---|---|
@@ -130,6 +131,30 @@ pool, but the services were written for a single-threaded console, so every
 read and write passes through one monitor. **No JSON library:** `Json` writes
 the responses by hand, and requests arrive form-encoded, which the JDK already
 knows how to decode, so there is no parser to get wrong.
+
+### Patient view (`/sos.html`)
+
+The dashboard is the operator's board; it is a poor screen for the person having
+the emergency. The same server also serves a deliberately minimal patient page:
+
+| | Operator (`/`) | Patient (`/sos.html`) |
+|---|---|---|
+| Purpose | Triage the whole board | Raise one alert |
+| Decisions | Severity, queue, escalation | One button |
+| Default severity | High | **Critical** — fail safe, not fail quiet |
+| After acting | Keep working the queue | Status, deliveries, and a cancel |
+
+It uses the same API, so there is no second back end and no second set of rules.
+After sending, the page shows the reference, the response window counting down,
+and every delivery attempt by contact and channel — then offers "I'm safe" to
+resolve the alert. A link of the form `/sos.html?id=SOS-…` opens straight onto
+that status, which is useful as a bookmark.
+
+Adding the page needed **no new Java route**: the static handler already serves
+anything under `web/`. The only server-side change was printing both addresses
+on startup.
+
+![The patient view](docs/patient-view.png)
 
 ---
 
@@ -340,17 +365,21 @@ So a `LOW` alert raised after a `CRITICAL` one still sits below it in the heap.
 ```
 docs/
   ProjectReport.docx         project report (Word): cover, chapters, appendices
-  Presentation.pptx          project presentation (17 slides)
-  dashboard.png              screenshot of the browser dashboard
+  Presentation.pptx          project presentation (18 slides)
+  dashboard.png              screenshot of the operator dashboard
+  patient-view.png           screenshot of the patient view
+  patient-status.png         screenshot of the status view after sending
   demo-output.txt            captured output of --demo
   advanced-output.txt        captured output of --advanced
   race-output.txt            captured output of --race
   test-output.txt            captured output of test.bat
   VIVA_PREP.md               ten questions and rehearsed answers for the viva
 web/
-  index.html                 the dashboard markup
-  styles.css                 the design system, hand written
+  index.html                 the operator dashboard markup
   app.js                     polling, rendering and the four actions
+  sos.html                   the patient page
+  sos.js                     send, then follow that one alert
+  styles.css                 the design system, hand written
 src/sos/
   Main.java                  entry point, argument parsing, wiring, watcher startup
   Demo.java                  scripted walkthrough for --demo
@@ -535,6 +564,11 @@ Commas, quotes and newlines inside a field are quoted and escaped, so
   services write through the store they were built with, so a change made during
   a session is in `data/sosdb.mv.db` before the process exits, and the next
   `--jdbc` run reads it back. The CSV files are not written in this mode.
+- **Why does a patient page exist if the dashboard already works?** Because the
+  dashboard is an operator's screen. It shows a queue, a matrix and a history,
+  which is exactly wrong for someone having an emergency. The patient page is one
+  button and a default of Critical; both pages sit on the same API, so the split
+  is presentation only and added no new rules.
 - **How does the dashboard talk to the Java code?** `WebServer` exposes a small
   JSON API through the JDK's `com.sun.net.httpserver`. The browser polls
   `GET /api/state` and posts form-encoded commands; there is no framework and no

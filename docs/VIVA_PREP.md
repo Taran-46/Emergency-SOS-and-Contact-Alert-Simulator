@@ -24,8 +24,8 @@ answer is a demonstration rather than a description.
 
 | Thing | Value |
 |---|---|
-| Assertions passing | **221**, across **22** areas |
-| Java source files / physical lines | **40** / **7,353** |
+| Assertions passing | **231**, across **23** areas |
+| Java source files / physical lines | **42** / **7,556** |
 | Front-end files | **3** (`index.html`, `styles.css`, `app.js`) |
 | Compiler warnings under `-Xlint:all` | **0** |
 | External dependencies | none required; **one optional** (H2 for `--jdbc`) |
@@ -134,11 +134,11 @@ to MySQL by changing the URL and the driver class name.
 ## Commands to have ready
 
 ```bat
-test.bat                 :: 221 assertions and a per-area summary table
+test.bat                 :: 231 assertions and a per-area summary table
 run.bat --demo           :: the ten-step walkthrough, no input needed
 run.bat --advanced       :: JDBC round trip, producer-consumer, streams, paging
 run.bat --race           :: the race, measured, then the fix
-run.bat --web            :: the browser dashboard on http://127.0.0.1:8080
+run.bat --web            :: operator dashboard and patient view on http://127.0.0.1:8080
 run.bat --jdbc           :: the application on the database backend
 ```
 
@@ -166,6 +166,11 @@ database. `--race` proves the concurrency claim rather than asserting it.
   is an exercise in the abstraction, not a rewrite.
 - **"Two copies of the app editing the storage?"** Not guarded, and the CSV
   writer takes no file lock. It is a single-user tool and the report says so.
+- **"Why a patient page when the dashboard already works?"** Because the
+  dashboard is an operator's screen: queue, matrix, history. Someone having an
+  emergency should not be reading a triage board. The patient page is one action
+  with Critical as the default, and it calls the same API, so nothing about the
+  rules changed — only how they are presented.
 
 ---
 

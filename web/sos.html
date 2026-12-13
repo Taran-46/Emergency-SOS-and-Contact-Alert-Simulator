@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Send SOS — Emergency SOS</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23e5484d'/%3E%3Cpath d='M8 4.5v7M4.5 8h7' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="patient-body">
+  <main class="patient">
+    <header class="patient-head">
+      <span class="brand-glyph brand-glyph-lg" aria-hidden="true"></span>
+      <div>
+        <p class="micro">Emergency SOS</p>
+        <h1>Get help now</h1>
+      </div>
+    </header>
+
+    <!-- ---------------------------------------------------------- the form -->
+    <section id="sos-form-view" class="patient-view">
+      <p class="patient-lede">
+        Choose how urgent this is, then send. Your emergency contacts are alerted on
+        every channel that severity allows.
+      </p>
+
+      <fieldset class="patient-field">
+        <legend>How urgent is it?</legend>
+        <div class="sos-sev">
+          <label class="sos-sev-opt sev-low">
+            <input type="radio" name="severity" value="Low">
+            <span class="sos-sev-name">Low</span>
+            <span class="sos-sev-hint">Informational</span>
+          </label>
+          <label class="sos-sev-opt sev-medium">
+            <input type="radio" name="severity" value="Medium">
+            <span class="sos-sev-name">Medium</span>
+            <span class="sos-sev-hint">Need help soon</span>
+          </label>
+          <label class="sos-sev-opt sev-high">
+            <input type="radio" name="severity" value="High">
+            <span class="sos-sev-name">High</span>
+            <span class="sos-sev-hint">Serious</span>
+          </label>
+          <label class="sos-sev-opt sev-critical">
+            <input type="radio" name="severity" value="Critical" checked>
+            <span class="sos-sev-name">Critical</span>
+            <span class="sos-sev-hint">Life-threatening</span>
+          </label>
+        </div>
+        <p class="patient-hint">
+          Defaults to the most urgent option: it is better to over-alert than to
+          under-alert.
+        </p>
+      </fieldset>
+
+      <label class="patient-field">
+        <span>Where are you?</span>
+        <input id="sos-location" name="location" type="text" maxlength="80"
+               placeholder="Flat 402, Sector 14, Gurugram" autocomplete="off">
+      </label>
+
+      <label class="patient-field">
+        <span>What is happening? (optional)</span>
+        <textarea id="sos-description" name="description" rows="3" maxlength="240"
+                  placeholder="Chest pain, conscious, alone at home"></textarea>
+      </label>
+
+      <button id="sos-send" class="sos-send" type="button">
+        <span class="sos-send-label">Send SOS</span>
+        <span class="sos-send-sub" id="sos-send-sub">Alerts the contacts on your list</span>
+      </button>
+
+      <p class="patient-foot">
+        <a href="/">Operator dashboard</a> · notifications are simulated by this project
+      </p>
+    </section>
+
+    <!-- -------------------------------------------------------- the status -->
+    <section id="sos-status-view" class="patient-view" hidden>
+      <div class="sos-banner" id="sos-banner">
+        <p class="sos-banner-title" id="sos-banner-title">Alert sent</p>
+        <p class="sos-banner-sub" id="sos-banner-sub">Help has been requested.</p>
+      </div>
+
+      <dl class="sos-facts">
+        <div><dt>Reference</dt><dd id="sos-id">—</dd></div>
+        <div><dt>Status</dt><dd id="sos-status">—</dd></div>
+        <div><dt>Urgency</dt><dd id="sos-severity">—</dd></div>
+        <div><dt>Time left</dt><dd id="sos-countdown">—</dd></div>
+      </dl>
+
+      <h2 class="sos-section">Who has been contacted</h2>
+      <div id="sos-deliveries" class="sos-deliveries"></div>
+
+      <button id="sos-resolve" class="sos-safe" type="button">
+        <span class="sos-send-label">I'm safe — cancel the alert</span>
+        <span class="sos-send-sub">Tells the operator the emergency is over</span>
+      </button>
+
+      <p class="patient-foot">
+        Keep this page open. It updates by itself as the operator responds.
+      </p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/sos.js"></script>
+</body>
+</html>
