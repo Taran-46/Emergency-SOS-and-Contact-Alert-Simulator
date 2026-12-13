@@ -11,11 +11,16 @@ import sos.model.SosAlert;
 import sos.notify.Channels;
 import sos.notify.DeliveryLog;
 import sos.notify.DeliveryMatrix;
+import sos.notify.DeliveryQueue;
 import sos.notify.NotificationEngine;
 import sos.notify.OverdueWatcher;
+import sos.service.AlertAnalytics;
 import sos.service.AlertService;
 import sos.service.ContactService;
 import sos.storage.DataStore;
+import sos.storage.JdbcStore;
+import sos.storage.TextExporter;
+import sos.util.Page;
 import sos.util.Text;
 
 import java.io.IOException;
@@ -53,6 +58,11 @@ public final class SelfTest {
         testEmptyContactList();
         testDeliveryLogConcurrency();
         testOverdueWatcher();
+        testPaging();
+        testStreamAnalytics();
+        testDeliveryQueue();
+        testTextExport();
+        testJdbc();
 
         System.out.println();
         System.out.println("passed: " + passed + "   failed: " + failed);
@@ -539,6 +549,346 @@ public final class SelfTest {
         watcher.stop();
         check("watcher can be stopped", !watcher.isRunning());
 
+        deleteTree(dir);
+    }
+
+    // ------------------------------------------------- new module test groups
+
+    /**
+     * {@code Page<T>}: the project's own generic type. Covers the bounded
+     * wildcard on the factory, 1-based numbering, clamping and the position
+     * accessors.
+     */
+    private static void testPaging() {
+        List<String> items = List.of("a", "b", "c", "d", "e");
+
+        Page<String> first = Page.of(items, 1, 2);
+        check("page 1 holds the first slice", first.content().equals(List.of("a", "b")));
+        check("page 1 reports 1-based number", first.pageNumber() == 1);
+        check("page 1 reports total pages", first.totalPages() == 3);
+        check("page 1 reports total items", first.totalItems() == 5);
+        check("page 1 spans positions 1-2", first.from() == 1 && first.to() == 2);
+        check("page 1 has a next page", first.hasNext());
+        check("page 1 has no previous page", !first.hasPrevious());
+
+        Page<String> last = Page.of(items, 3, 2);
+        check("last page holds the remainder", last.content().equals(List.of("e")));
+        check("last page spans positions 5-5", last.from() == 5 && last.to() == 5);
+        check("last page has no next page", !last.hasNext());
+
+        check("page number past the end is clamped", Page.of(items, 99, 2).pageNumber() == 3);
+        check("zero and negative page numbers are clamped to 1",
+                Page.of(items, 0, 2).pageNumber() == 1 && Page.of(items, -7, 2).pageNumber() == 1);
+
+        Page<String> empty = Page.of(List.of(), 1, 3);
+        check("empty source yields one empty page", empty.totalPages() == 1 && empty.isEmpty());
+        check("empty page reports no span", empty.from() == 0 && empty.to() == 0);
+
+        // A List<Contact> is accepted where List<? extends Object> is expected.
+        List<Contact> people = List.of(new Contact("C1", "Ann", "9000000001", "", "Friend", 1, true));
+        Page<Object> widened = Page.of(people, 1, 1);
+        check("bounded wildcard accepts a subtype list", widened.content().size() == 1);
+
+        boolean rejectedSize = false;
+        try {
+            Page.of(items, 1, 0);
+        } catch (IllegalArgumentException e) {
+            rejectedSize = true;
+        }
+        check("page size below 1 is rejected", rejectedSize);
+
+        boolean rejectedNull = false;
+        try {
+            Page.of(null, 1, 1);
+        } catch (IllegalArgumentException e) {
+            rejectedNull = true;
+        }
+        check("null source is rejected", rejectedNull);
+
+        boolean immutable = false;
+        try {
+            first.content().add("z");
+        } catch (UnsupportedOperationException e) {
+            immutable = true;
+        }
+        check("page content is unmodifiable", immutable);
+    }
+
+    /** {@code AlertAnalytics}: stream pipelines and collector behaviour. */
+    private static void testStreamAnalytics() throws Exception {
+        Path dir = Paths.get("build", "selftest-streams");
+        DataStore store = new DataStore(dir);
+        ContactService contacts = new ContactService(store);
+        contacts.load();
+        contacts.add("Ann", "9000000001", "a@e.com", "Friend", 1);
+        contacts.add("Bob", "9000000002", "b@e.com", "Friend", 2);
+        AlertService alerts = new AlertService(store, contacts, new NotificationEngine());
+
+        check("empty history has no severity counts",
+                AlertAnalytics.countBySeverity(alerts.all()).isEmpty());
+        check("empty history has no busiest channel",
+                AlertAnalytics.busiestChannel(alerts.all()).isEmpty());
+        check("empty history reports zero attempts",
+                AlertAnalytics.totalAttempts(alerts.all()) == 0);
+
+        alerts.raise(Severity.CRITICAL, "sector 14", "chest pain");
+        alerts.raise(Severity.LOW, "sector 22", "sprained ankle");
+        alerts.raise(Severity.CRITICAL, "Sector 14", "collapse");
+
+        List<SosAlert> all = alerts.all();
+
+        Map<Severity, Long> counts = AlertAnalytics.countBySeverity(all);
+        check("groupingBy counts critical alerts", counts.get(Severity.CRITICAL) == 2L);
+        check("groupingBy counts low alerts", counts.get(Severity.LOW) == 1L);
+        check("countBySeverity omits absent severities", !counts.containsKey(Severity.HIGH));
+
+        check("severitySummary skips zero counts",
+                AlertAnalytics.severitySummary(all).equals("Low=1, Critical=2"));
+
+        long attempts = AlertAnalytics.totalAttempts(all);
+        check("flatMap total equals the sum of notifications",
+                attempts == all.stream().mapToLong(a -> a.getNotifications().size()).sum());
+        check("attemptsByChannel sums to the same total",
+                AlertAnalytics.attemptsByChannel(all).values().stream()
+                        .mapToLong(Long::longValue).sum() == attempts);
+
+        check("busiestChannel picks a real channel",
+                AlertAnalytics.busiestChannel(all).isPresent());
+        check("deliveryRateByChannel stays within 0-100",
+                AlertAnalytics.deliveryRateByChannel(all).values().stream()
+                        .allMatch(rate -> rate >= 0 && rate <= 100));
+
+        List<String> locations = AlertAnalytics.distinctLocations(all);
+        check("distinct locations folds case-insensitively", locations.size() == 2);
+        check("distinct locations keeps one spelling of each place",
+                locations.stream().allMatch(l -> l.equalsIgnoreCase("sector 14")
+                        || l.equalsIgnoreCase("sector 22")));
+        check("distinct locations comes back sorted", locations.get(0).toLowerCase().compareTo(
+                locations.get(1).toLowerCase()) < 0);
+
+        check("openAtLeast filters by minimum severity",
+                AlertAnalytics.openAtLeast(all, Severity.CRITICAL).size() == 2);
+        check("openAtLeast returns them most urgent first",
+                AlertAnalytics.openAtLeast(all, Severity.LOW).get(0).getSeverity() == Severity.CRITICAL);
+
+        check("window skips then limits", AlertAnalytics.window(all, 1, 1).size() == 1);
+        check("window past the end is empty", AlertAnalytics.window(all, 99, 5).isEmpty());
+        check("negative window bounds are treated as zero",
+                AlertAnalytics.window(all, -5, -5).isEmpty());
+
+        check("responseTimes ignores unacknowledged alerts",
+                AlertAnalytics.responseTimes(all).getCount() == 0);
+
+        String ids = AlertAnalytics.recentIds(all, 2);
+        check("recentIds caps at the limit", ids.split(",").length == 2);
+
+        deleteTree(dir);
+    }
+
+    /**
+     * {@code DeliveryQueue}: the wait/notify producer-consumer pair.
+     *
+     * <p>Every task must arrive exactly once, capacity must never be exceeded,
+     * and no thread may be left blocked after {@code close()}.
+     */
+    private static void testDeliveryQueue() throws Exception {
+        boolean rejectedCapacity = false;
+        try {
+            new DeliveryQueue(0);
+        } catch (IllegalArgumentException e) {
+            rejectedCapacity = true;
+        }
+        check("queue rejects a capacity below 1", rejectedCapacity);
+
+        DeliveryQueue queue = new DeliveryQueue(3);
+        final int tasks = 40;
+
+        Thread producer = new Thread(() -> {
+            try {
+                for (int i = 0; i < tasks; i++) {
+                    queue.put(new DeliveryQueue.Task("A1", "C" + i, "Contact " + i, "SMS"));
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "producer");
+
+        Thread consumer = new Thread(() -> {
+            try {
+                while (true) {
+                    DeliveryQueue.Task task = queue.take();
+                    if (task == null) {
+                        return;
+                    }
+                    queue.markProcessed(task);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "consumer");
+
+        producer.start();
+        // Let the producer run against a full queue before any consumer exists,
+        // so the "queue is full" path is exercised deterministically rather
+        // than depending on how fast the consumer happens to be.
+        Thread.sleep(100);
+        consumer.start();
+        producer.join();
+        queue.close();
+        consumer.join(5000);
+
+        check("every task was consumed", queue.processed().size() == tasks);
+        check("consumer thread terminated after close()", !consumer.isAlive());
+        check("peak occupancy never exceeded capacity", queue.highWaterMark() <= 3);
+        check("producers blocked because the queue filled", queue.producerWaits() > 0);
+        check("queue is drained after the run", queue.size() == 0);
+        check("closed queue reports itself closed", queue.isClosed());
+
+        boolean rejectedWhenClosed = false;
+        try {
+            queue.put(new DeliveryQueue.Task("A2", "C9", "Late", "CALL"));
+        } catch (IllegalStateException e) {
+            rejectedWhenClosed = true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        check("put on a closed queue is rejected", rejectedWhenClosed);
+
+        // a consumer waiting on an empty queue must be released by close()
+        DeliveryQueue idle = new DeliveryQueue(2);
+        Thread waiter = new Thread(() -> {
+            try {
+                idle.take();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, "idle-consumer");
+        waiter.start();
+        Thread.sleep(50);
+        check("consumer is blocked while the queue is empty", waiter.isAlive());
+        idle.close();
+        waiter.join(2000);
+        check("close() releases a blocked consumer", !waiter.isAlive());
+        check("consumer blocked at least once", idle.consumerWaits() > 0);
+    }
+
+    /** {@code TextExporter}: java.io round trip through FileWriter/StreamTokenizer. */
+    private static void testTextExport() throws Exception {
+        Path dir = Paths.get("build", "selftest-text");
+        Files.createDirectories(dir);
+        java.io.File file = dir.resolve("alerts.txt").toFile();
+
+        SosAlert alert = new SosAlert("SOS-T1", Severity.CRITICAL, "Sector 14, Chandigarh",
+                "Chest pain | patient conscious",
+                java.time.LocalDateTime.of(2026, 12, 1, 10, 0));
+        alert.addNotification(new Notification("C1", "Aarav Sharma", "CALL",
+                Notification.Status.DELIVERED,
+                java.time.LocalDateTime.of(2026, 12, 1, 10, 1), "connected in 2 s"));
+        alert.addNotification(new Notification("C2", "Meera Sharma", "SMS",
+                Notification.Status.FAILED,
+                java.time.LocalDateTime.of(2026, 12, 1, 10, 2), "no signal"));
+
+        List<SosAlert> source = new java.util.ArrayList<>();
+        source.add(alert);
+        TextExporter.export(source, file);
+        check("export created the file", file.exists() && file.length() > 0);
+
+        List<SosAlert> back = TextExporter.read(file);
+        check("one alert round-tripped", back.size() == 1);
+
+        SosAlert restored = back.get(0);
+        check("id survives the round trip", restored.getId().equals("SOS-T1"));
+        check("severity survives the round trip", restored.getSeverity() == Severity.CRITICAL);
+        check("status survives the round trip", restored.getStatus() == AlertStatus.OPEN);
+        check("multi-word location survives (spaces are not delimiters)",
+                restored.getLocation().equals("Sector 14, Chandigarh"));
+        check("the field separator is escaped inside a value",
+                restored.getDescription().equals("Chest pain / patient conscious"));
+        check("timestamp survives the round trip",
+                restored.getCreatedAt().equals(alert.getCreatedAt()));
+        check("both notifications were re-attached", restored.getNotifications().size() == 2);
+        check("notification status survives",
+                restored.getNotifications().get(1).getStatus() == Notification.Status.FAILED);
+        check("notification detail survives",
+                restored.getNotifications().get(0).getDetail().equals("connected in 2 s"));
+
+        // A hand-written comment line must be ignored by the tokenizer.
+        Files.writeString(file.toPath(),
+                Files.readString(file.toPath()) + "# reviewed by hand\n", java.nio.charset.StandardCharsets.UTF_8);
+        check("a hand-added comment does not break the import",
+                TextExporter.read(file).size() == 1);
+
+        TextExporter.export(List.of(), dir.resolve("empty.txt").toFile());
+        check("exporting nothing writes a file with no records",
+                TextExporter.read(dir.resolve("empty.txt").toFile()).isEmpty());
+
+        deleteTree(dir);
+    }
+
+    /** {@code JdbcStore}: real SQL through JDBC against an embedded H2 database. */
+    private static void testJdbc() throws Exception {
+        if (!JdbcStore.driverAvailable()) {
+            System.out.println("  SKIP  H2 driver not on the classpath (run test.bat)");
+            return;
+        }
+
+        Path dir = Paths.get("build", "selftest-jdbc").toAbsolutePath();
+        Files.createDirectories(dir);
+        JdbcStore db = new JdbcStore("jdbc:h2:" + dir.resolve("db").toString().replace('\\', '/'));
+        db.initialise();
+        db.initialise();   // IF NOT EXISTS makes a second call harmless
+        check("schema can be initialised twice", db.rowCounts()[0] == 0);
+
+        List<Contact> contacts = List.of(
+                new Contact("C1", "Ann", "9000000001", "a@e.com", "Friend", 1, true),
+                new Contact("C2", "Bob", "9000000002", "", "Father", 2, false));
+        db.saveContacts(contacts);
+        check("contacts were inserted", db.rowCounts()[0] == 2);
+
+        List<Contact> readContacts = db.loadContacts();
+        check("contacts read back", readContacts.size() == 2);
+        check("contacts come back ordered by priority", readContacts.get(0).getId().equals("C1"));
+        check("a boolean column survives", !readContacts.get(1).isActive());
+        check("a nullable column survives", readContacts.get(1).getEmail().isEmpty());
+
+        SosAlert a = SosAlert.restored("SOS-J1", Severity.HIGH, AlertStatus.ACKNOWLEDGED,
+                java.time.LocalDateTime.of(2026, 12, 2, 9, 0),
+                java.time.LocalDateTime.of(2026, 12, 2, 9, 3), null,
+                "Sector 9", "burn injury");
+        a.addNotification(new Notification("C1", "Ann", "CALL",
+                Notification.Status.DELIVERED,
+                java.time.LocalDateTime.of(2026, 12, 2, 9, 1), "connected"));
+        db.saveAlerts(List.of(a));
+        check("alert and notification were inserted", db.rowCounts()[1] == 1 && db.rowCounts()[2] == 1);
+
+        List<SosAlert> readAlerts = db.loadAlerts();
+        check("alert read back", readAlerts.size() == 1);
+        SosAlert back = readAlerts.get(0);
+        check("enum column survives", back.getSeverity() == Severity.HIGH);
+        check("status column survives", back.getStatus() == AlertStatus.ACKNOWLEDGED);
+        check("timestamp column survives",
+                back.getAcknowledgedAt().equals(a.getAcknowledgedAt()));
+        check("notification is re-attached by alert id", back.getNotifications().size() == 1);
+        check("notification channel survives",
+                back.getNotifications().get(0).getChannel().equals("CALL"));
+
+        // Saving again must replace, not duplicate.
+        db.saveContacts(contacts);
+        check("saving twice does not duplicate rows", db.rowCounts()[0] == 2);
+
+        db.clear();
+        check("clear() empties every table",
+                db.rowCounts()[0] == 0 && db.rowCounts()[1] == 0 && db.rowCounts()[2] == 0);
+
+        // A parameter is data, never SQL: this text must be stored literally.
+        Contact sneaky = new Contact("C3", "Robert'); DROP TABLE contacts;--",
+                "9000000003", "", "Friend", 3, true);
+        db.saveContacts(List.of(sneaky));
+        check("bound parameter is stored as data, not executed as SQL",
+                db.loadContacts().get(0).getName().startsWith("Robert"));
+        check("the table still exists after the injection attempt", db.rowCounts()[0] == 1);
+
+        db.clear();
         deleteTree(dir);
     }
 
