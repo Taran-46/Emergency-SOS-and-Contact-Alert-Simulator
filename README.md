@@ -335,6 +335,7 @@ docs/
   advanced-output.txt        captured output of --advanced
   race-output.txt            captured output of --race
   test-output.txt            captured output of test.bat
+  VIVA_PREP.md               ten questions and rehearsed answers for the viva
 web/
   index.html                 the dashboard markup
   styles.css                 the design system, hand written
