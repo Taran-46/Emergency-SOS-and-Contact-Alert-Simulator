@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SOS Console — Emergency Operations</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23e5484d'/%3E%3Cpath d='M8 4.5v7M4.5 8h7' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <a class="brand" href="/">
+        <span class="brand-glyph" aria-hidden="true"></span>
+        <span class="brand-name">SOS<em>console</em></span>
+      </a>
+
+      <div class="rail-block">
+        <p class="micro">Local session</p>
+        <p class="clock" id="clock">--:--:--</p>
+        <p class="date" id="date">—</p>
+      </div>
+
+      <dl class="rail-stats">
+        <div class="stat">
+          <dt>Open</dt>
+          <dd id="stat-open">0</dd>
+        </div>
+        <div class="stat">
+          <dt>Critical</dt>
+          <dd id="stat-critical">0</dd>
+        </div>
+        <div class="stat">
+          <dt>Overdue</dt>
+          <dd id="stat-overdue">0</dd>
+        </div>
+        <div class="stat">
+          <dt>Delivery</dt>
+          <dd><span id="stat-delivery-value">0</span><i>%</i></dd>
+        </div>
+      </dl>
+
+      <div class="rail-block">
+        <p class="micro">Severity</p>
+        <ul class="legend">
+          <li><i class="dot sev-critical"></i>Critical</li>
+          <li><i class="dot sev-high"></i>High</li>
+          <li><i class="dot sev-medium"></i>Medium</li>
+          <li><i class="dot sev-low"></i>Low</li>
+        </ul>
+      </div>
+
+      <div class="rail-foot">
+        <span class="live" id="live"><i></i><span id="live-label">Connecting</span></span>
+        <span class="rail-build">Java · H2</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <div>
+          <p class="micro">Emergency operations</p>
+          <h1>Triage queue</h1>
+        </div>
+        <div class="top-actions">
+          <button class="btn" id="refresh" type="button">Refresh</button>
+          <button class="btn btn-primary" id="raise-open" type="button">Raise alert</button>
+        </div>
+      </header>
+
+      <div class="board">
+        <div class="col-main">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Awaiting response</h2>
+              <span class="count" id="queue-count" aria-live="polite">0</span>
+            </div>
+            <div class="stack" id="queue"></div>
+          </section>
+
+          <section class="panel history">
+            <div class="panel-head">
+              <h2>History</h2>
+              <span class="micro">most recent first</span>
+            </div>
+            <div class="history-wrap" id="history"></div>
+          </section>
+        </div>
+
+        <div class="side">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Contacts</h2>
+              <span class="count" id="contact-count">0</span>
+            </div>
+            <div class="roster" id="contacts"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Delivery matrix</h2>
+              <span class="micro">delivered / attempts</span>
+            </div>
+            <div class="matrix-wrap" id="matrix"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="sheet" id="raise-dialog">
+    <form id="raise-form">
+      <header class="sheet-head">
+        <h2>Dispatch an SOS alert</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">&times;</button>
+      </header>
+      <p class="sheet-note">Severity decides the channels used and how long contacts have to respond.</p>
+
+      <fieldset class="field">
+        <legend>Severity</legend>
+        <div class="segments">
+          <label class="segment sev-low"><input type="radio" name="severity" value="Low"><span>Low</span></label>
+          <label class="segment sev-medium"><input type="radio" name="severity" value="Medium"><span>Medium</span></label>
+          <label class="segment sev-high"><input type="radio" name="severity" value="High" checked><span>High</span></label>
+          <label class="segment sev-critical"><input type="radio" name="severity" value="Critical"><span>Critical</span></label>
+        </div>
+      </fieldset>
+
+      <label class="field">
+        <span>Location</span>
+        <input id="raise-location" name="location" type="text" required maxlength="80"
+               placeholder="Sector 14, Gurugram — Flat 402" autocomplete="off">
+      </label>
+
+      <label class="field">
+        <span>What happened</span>
+        <textarea id="raise-description" name="description" rows="3" maxlength="240"
+                  placeholder="Chest pain, conscious, alone at home"></textarea>
+      </label>
+
+      <footer class="sheet-foot">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Dispatch alert</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="resolve-dialog">
+    <form id="resolve-form">
+      <header class="sheet-head">
+        <h2>Resolve alert</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">&times;</button>
+      </header>
+      <p class="sheet-note" id="resolve-target">—</p>
+      <label class="field">
+        <span>Resolution note</span>
+        <textarea id="resolve-note" name="note" rows="3" maxlength="200"
+                  placeholder="Ambulance arrived, patient stable"></textarea>
+      </label>
+      <footer class="sheet-foot">
+        <button class="btn" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Mark resolved</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="sheet sheet-wide" id="detail-dialog">
+    <header class="sheet-head">
+      <div>
+        <p class="micro" id="detail-id">—</p>
+        <h2 id="detail-title">Alert</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close">&times;</button>
+    </header>
+    <div class="detail" id="detail-body"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
