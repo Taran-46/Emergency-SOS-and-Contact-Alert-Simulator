@@ -1,0 +1,80 @@
+
+  ==============================================================================
+  EMERGENCY SOS & CONTACT ALERT SIMULATOR
+  Advanced demo - JDBC, producer-consumer, streams and paging
+  ==============================================================================
+
+  Step 1: JDBC persistence with an embedded H2 database
+  ---------------------------------------------------------
+  JDBC URL: jdbc:h2:./data/sosdb
+  [ok] Schema created (contacts, alerts, notifications).
+  [ok] Saved -> contacts=6 alerts=4 notifications=81
+  [ok] Read back -> contacts=6 alerts=4
+  [ok] Notifications re-attached -> 81
+  Round trip check: SOS-20261125-004 Low Open at "chitkara university"
+  Every value above went through a PreparedStatement with ? binding,
+  so no user text is ever concatenated into SQL.
+
+  Step 2: Producer-consumer with wait() and notifyAll()
+  ---------------------------------------------------------
+  Bounded queue, capacity 4, 2 producers x 6 tasks.
+  [ok] Produced 12, consumed 12
+  [ok] Peak occupancy 4/4 (bounded: it never exceeded capacity)
+  [ok] Producer blocks: 14   Consumer blocks: 1
+  Producers blocked only when the queue was full, consumers only when empty.
+  close() calls notifyAll() so no thread is left waiting forever.
+
+  Step 3: Stream-based reporting
+  ----------------------------------
+  Severity counts (groupingBy + counting):
+    Low = 1
+    High = 1
+    Critical = 2
+  
+  Attempts per channel (flatMap + groupingBy):
+    CALL = 30
+    EMAIL = 15
+    SMS = 36
+  
+  Delivery rate per channel (averagingDouble):
+    CALL    93.3%
+    EMAIL  100.0%
+    SMS     91.7%
+  
+  Distinct contacts per channel (mapping + toSet removes duplicates):
+    CALL -> 6 distinct
+    EMAIL -> 5 distinct
+    SMS -> 6 distinct
+  
+  Severity summary: Low=1, High=1, Critical=2
+  Total attempts: 81
+  Busiest channel: SMS
+  Recent ids (sorted + limit + joining): SOS-20261125-004, SOS-20261125-003, SOS-20261125-002
+
+  Step 4: Generic paging with an Iterator
+  -------------------------------------------
+  Contacts, page size 2 -> Page 2 of 3 (items 3-4 of 6)
+    C2  Meera Sharma  (priority 1)
+    C4  Dr. Neha Kapoor  (priority 2)
+  
+  A page number past the end is clamped, not empty:
+    asked for 99 -> Page 3 of 3 (items 5-6 of 6)
+  
+  Reversed walk with a ListIterator (forward is Iterator, backward is List):
+    Alert SOS-20261125-004 holds 6 deliveries.
+    1. SMS -> Sunita Rao [Delivered]  index 4
+    2. SMS -> Rohan Verma [Delivered]  index 3
+    3. SMS -> Dr. Neha Kapoor [Delivered]  index 2
+    Forward pass starts at index 0.
+  A ListIterator can move both ways and report its own index; a plain
+  Iterator only moves forward, which is all the timeline needs.
+
+  Step 5: Text export and re-import with StreamTokenizer
+  ----------------------------------------------------------
+Exported 4 alert(s) and 81 notification(s) to data\alerts-export.txt
+  [ok] File written: data\alerts-export.txt (9189 bytes)
+  [ok] Re-imported 4 alert(s) and 81 notification(s)
+  First record: SOS-20261125-004 Low Open
+  Location preserved: "chitkara university"
+  Reader used FileReader + StreamTokenizer with '#' as the comment char,
+  so a log can be annotated by hand and still import cleanly.

@@ -1,0 +1,197 @@
+  PASS  phone accepts 10 digits
+  PASS  phone accepts +country code
+  PASS  phone accepts short emergency code
+  PASS  phone rejects letters
+  PASS  phone rejects too-short input
+  PASS  email accepts normal address
+  PASS  email rejects missing domain
+  PASS  email rejects spaces
+  PASS  string literals are the same pooled object
+  PASS  literals are equal by value
+  PASS  new String() is a different object
+  PASS  new String() is still equal by value
+  PASS  compile-time concatenation is pooled
+  PASS  runtime concatenation is a new object
+  PASS  intern() returns the pooled instance
+  PASS  String is immutable: replace does not change the original
+  PASS  contact id is generated
+  PASS  duplicate phone detected
+  PASS  duplicate phone ignores formatting
+  PASS  duplicate phone ignores country code
+  PASS  non-duplicate phone accepted
+  PASS  different emergency short codes are distinct
+  PASS  TreeSet view orders by priority first
+  PASS  TreeSet view keeps lower priority last
+  PASS  paused contact excluded from active list
+  PASS  paused contact still in full list
+  PASS  contacts survive a save/load cycle
+  PASS  paused state persists
+  PASS  phone index rebuilt on load
+  PASS  remove also cleans the phone index
+  PASS  InvalidContactException rejects a bad phone
+  PASS  InvalidContactException rejects a bad email
+  PASS  InvalidContactException rejects a short name
+  PASS  InvalidContactException rejects an out-of-range priority
+  PASS  a rejected contact is not stored
+  PASS  AlertNotFoundException is thrown for an unknown id
+  PASS  exists() reports a known id
+  PASS  three channels are registered
+  PASS  critical uses call+sms+email
+  PASS  high uses call+sms
+  PASS  medium uses sms+email
+  PASS  low uses sms only
+  PASS  high falls back to email when no phone
+  PASS  medium skips email when absent
+  PASS  low falls back to email when no phone
+  PASS  every registered notifier extends the shared abstract base
+  PASS  polymorphic deliver records the right channel
+  PASS  alert starts open
+  PASS  alert got notifications
+  PASS  alert has a timeline
+  PASS  alert is in queue
+  PASS  high produces 2 channels for 1 contact
+  PASS  acknowledge updates status
+  PASS  acknowledge records timestamp
+  PASS  acknowledge records response minutes
+  PASS  resolve updates status
+  PASS  resolved alert leaves queue
+  PASS  resolution note is in timeline
+  PASS  queue holds every open alert
+  PASS  heap head is the critical alert
+  PASS  peekNext does not remove
+  PASS  snapshot drains in urgency order
+  PASS  resolving the head promotes the next alert
+  PASS  acknowledged alert yields to untouched alert
+  PASS  escalated alert becomes the heap head
+  PASS  queue still holds the right number
+  PASS  byId finds the first alert
+  PASS  byId finds the second alert
+  PASS  byId is case-insensitive
+  PASS  exists confirms a real id
+  PASS  index is rebuilt on load
+  PASS  TreeMap reports severities most urgent first
+  PASS  TreeMap counts are correct
+  PASS  TreeMap includes zero buckets
+  PASS  matrix has one row per severity
+  PASS  matrix has one column per channel
+  PASS  critical row counted three attempts
+  PASS  first row is the most urgent severity
+  PASS  other rows are empty
+  PASS  column totals sum to the grand total
+  PASS  HIGH has a row in the matrix
+  PASS  2D cell counts attempts
+  PASS  2D cell counts deliveries
+  PASS  2D cell success rate is 50%
+  PASS  csv survives commas in names
+  PASS  alert count survives reload
+  PASS  severity survives reload
+  PASS  status survives reload
+  PASS  location with comma survives reload
+  PASS  description with quotes survives reload
+  PASS  notifications survive reload
+  PASS  acknowledged time survives reload
+  PASS  open alerts are re-queued on load
+  PASS  no temp files left behind
+  PASS  low escalates to medium
+  PASS  medium escalates to high
+  PASS  high escalates to critical
+  PASS  critical refuses further escalation
+  PASS  rejected escalation adds no event
+  PASS  dispatch throws NoActiveContactsException when nobody is registered
+  PASS  alert still created with zero contacts
+  PASS  no notifications when nobody is registered
+  PASS  timeline explains the skip
+  PASS  stats handle zero contacts
+  PASS  synchronized log counts every attempt
+  PASS  unsynchronized log never exceeds the true count
+  PASS  log reports its mode
+  PASS  fresh alert is not overdue
+  PASS  watcher finds nothing yet
+  PASS  watcher counted its poll
+  PASS  watcher flag queue starts empty
+  PASS  watcher thread is a daemon
+  PASS  watcher can be stopped
+  PASS  page 1 holds the first slice
+  PASS  page 1 reports 1-based number
+  PASS  page 1 reports total pages
+  PASS  page 1 reports total items
+  PASS  page 1 spans positions 1-2
+  PASS  page 1 has a next page
+  PASS  page 1 has no previous page
+  PASS  last page holds the remainder
+  PASS  last page spans positions 5-5
+  PASS  last page has no next page
+  PASS  page number past the end is clamped
+  PASS  zero and negative page numbers are clamped to 1
+  PASS  empty source yields one empty page
+  PASS  empty page reports no span
+  PASS  bounded wildcard accepts a subtype list
+  PASS  page size below 1 is rejected
+  PASS  null source is rejected
+  PASS  page content is unmodifiable
+  PASS  empty history has no severity counts
+  PASS  empty history has no busiest channel
+  PASS  empty history reports zero attempts
+  PASS  groupingBy counts critical alerts
+  PASS  groupingBy counts low alerts
+  PASS  countBySeverity omits absent severities
+  PASS  severitySummary skips zero counts
+  PASS  flatMap total equals the sum of notifications
+  PASS  attemptsByChannel sums to the same total
+  PASS  busiestChannel picks a real channel
+  PASS  deliveryRateByChannel stays within 0-100
+  PASS  distinct locations folds case-insensitively
+  PASS  distinct locations keeps one spelling of each place
+  PASS  distinct locations comes back sorted
+  PASS  openAtLeast filters by minimum severity
+  PASS  openAtLeast returns them most urgent first
+  PASS  window skips then limits
+  PASS  window past the end is empty
+  PASS  negative window bounds are treated as zero
+  PASS  responseTimes ignores unacknowledged alerts
+  PASS  recentIds caps at the limit
+  PASS  queue rejects a capacity below 1
+  PASS  every task was consumed
+  PASS  consumer thread terminated after close()
+  PASS  peak occupancy never exceeded capacity
+  PASS  producers blocked because the queue filled
+  PASS  queue is drained after the run
+  PASS  closed queue reports itself closed
+  PASS  put on a closed queue is rejected
+  PASS  consumer is blocked while the queue is empty
+  PASS  close() releases a blocked consumer
+  PASS  consumer blocked at least once
+Exported 1 alert(s) and 2 notification(s) to build\selftest-text\alerts.txt
+  PASS  export created the file
+  PASS  one alert round-tripped
+  PASS  id survives the round trip
+  PASS  severity survives the round trip
+  PASS  status survives the round trip
+  PASS  multi-word location survives (spaces are not delimiters)
+  PASS  the field separator is escaped inside a value
+  PASS  timestamp survives the round trip
+  PASS  both notifications were re-attached
+  PASS  notification status survives
+  PASS  notification detail survives
+  PASS  a hand-added comment does not break the import
+Exported 0 alert(s) and 0 notification(s) to build\selftest-text\empty.txt
+  PASS  exporting nothing writes a file with no records
+  PASS  schema can be initialised twice
+  PASS  contacts were inserted
+  PASS  contacts read back
+  PASS  contacts come back ordered by priority
+  PASS  a boolean column survives
+  PASS  a nullable column survives
+  PASS  alert and notification were inserted
+  PASS  alert read back
+  PASS  enum column survives
+  PASS  status column survives
+  PASS  timestamp column survives
+  PASS  notification is re-attached by alert id
+  PASS  notification channel survives
+  PASS  saving twice does not duplicate rows
+  PASS  clear() empties every table
+  PASS  bound parameter is stored as data, not executed as SQL
+  PASS  the table still exists after the injection attempt
+
+passed: 193   failed: 0

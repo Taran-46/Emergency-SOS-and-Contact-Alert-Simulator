@@ -1,0 +1,27 @@
+
+  ==============================================================================
+  EMERGENCY SOS & CONTACT ALERT SIMULATOR
+  Concurrency demo - race condition and the fix
+  ==============================================================================
+  10 threads x 2000 deliveries = 20000 expected attempts.
+
+  Run 1: no synchronization (the bug)
+  ---------------------------------------
+  [!] Counted 17855 of 20000 - lost 2145 updates
+  Each thread did read-modify-write on the same field with no lock,
+  so updates overwrote each other. This is a lost-update race.
+
+  Run 2: synchronized block (the fix)
+  ---------------------------------------
+  [ok] Counted 20000 of 20000 - exact
+  The counter is now only touched inside synchronized(this),
+  so only one thread at a time can read-modify-write it.
+
+  What to say about it
+  ------------------------
+  A race condition needs three things: shared mutable state,
+  concurrent access, and a non-atomic operation.
+  Here the shared state is the counter, the operation is i = i + 1,
+  and synchronized gives mutual exclusion over the critical section.
+  Note: synchronized guarantees atomicity AND visibility,
+  because the monitor is released with a happens-before edge.
